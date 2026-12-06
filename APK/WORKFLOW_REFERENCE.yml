@@ -1,0 +1,408 @@
+name: ILMORA Production APK Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional Git tag (defaults to v<versionName>, e.g. v1.3.1)"
+        required: false
+        type: string
+      mandatory:
+        description: "Force older app installations to update before continuing"
+        required: false
+        default: false
+        type: boolean
+      importance:
+        description: "Update priority classification"
+        required: false
+        default: "optional"
+        type: choice
+        options:
+          - optional
+          - important
+          - mandatory
+      min_supported_version:
+        description: "Minimum supported Android versionCode (integer)"
+        required: false
+        default: "1"
+        type: string
+      release_notes:
+        description: "Custom release notes (falls back to APK/RELEASE_NOTES.md when empty)"
+        required: false
+        type: string
+  push:
+    tags:
+      - "v*"
+
+concurrency:
+  group: ilmora-production-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build_and_verify:
+    name: Build, Sign & Verify ILMORA APK
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version_name: ${{ steps.meta.outputs.version_name }}
+      version_code: ${{ steps.meta.outputs.version_code }}
+      release_tag: ${{ steps.meta.outputs.release_tag }}
+      apk_filename: ${{ steps.meta.outputs.apk_filename }}
+      apk_sha256: ${{ steps.verify_apk.outputs.apk_sha256 }}
+      apk_size_bytes: ${{ steps.verify_apk.outputs.apk_size_bytes }}
+      signing_sha256: ${{ steps.verify_apk.outputs.signing_sha256 }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle/libs.versions.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Validate required signing secrets & keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ILMORA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ILMORA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ILMORA_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ILMORA_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for var_name in KEYSTORE_B64 KEYSTORE_PASS KEY_ALIAS KEY_PASS; do
+            if [ -z "${!var_name:-}" ]; then
+              echo "::error::Missing required GitHub secret mapped to $var_name. Configure ILMORA_KEYSTORE_BASE64, ILMORA_KEYSTORE_PASSWORD, ILMORA_KEY_ALIAS, and ILMORA_KEY_PASSWORD."
+              exit 1
+            fi
+          done
+
+          KEYSTORE_FILE="$RUNNER_TEMP/ilmora-release.keystore"
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_FILE"
+          chmod 600 "$KEYSTORE_FILE"
+
+          if ! keytool -list \
+            -keystore "$KEYSTORE_FILE" \
+            -storepass "$KEYSTORE_PASS" \
+            -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::Configured ILMORA_KEY_ALIAS or ILMORA_KEYSTORE_PASSWORD could not unlock the decoded keystore."
+            exit 1
+          fi
+          echo "Signing keystore and alias validated without exposing secret values."
+
+      - name: Extract and validate build metadata
+        id: meta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ github.event.inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          APP_ID=$(sed -nE 's/^[[:space:]]*applicationId[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' app/build.gradle.kts | head -n1)
+          VERSION_NAME=$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' app/build.gradle.kts | head -n1)
+          VERSION_CODE=$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' app/build.gradle.kts | head -n1)
+
+          if [ "$APP_ID" != "com.aistudio.ilmora.kxmpzq" ]; then
+            echo "::error::Unexpected applicationId '$APP_ID'. Expected 'com.aistudio.ilmora.kxmpzq'."
+            exit 1
+          fi
+          if ! [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid semantic versionName '$VERSION_NAME' in app/build.gradle.kts."
+            exit 1
+          fi
+          if ! [[ "$VERSION_CODE" =~ ^[0-9]+$ ]] || [ "$VERSION_CODE" -le 0 ]; then
+            echo "::error::Invalid positive integer versionCode '$VERSION_CODE' in app/build.gradle.kts."
+            exit 1
+          fi
+
+          if [ -n "${INPUT_TAG:-}" ]; then
+            RELEASE_TAG="$INPUT_TAG"
+          elif [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            RELEASE_TAG="$GITHUB_REF_NAME"
+          else
+            RELEASE_TAG="v$VERSION_NAME"
+          fi
+
+          if [ "${GITHUB_REF_TYPE:-}" = "tag" ] && [ "$RELEASE_TAG" != "v$VERSION_NAME" ]; then
+            echo "::error::Git tag '$RELEASE_TAG' does not match versionName 'v$VERSION_NAME' in app/build.gradle.kts."
+            exit 1
+          fi
+
+          # Enforce strictly increasing versionCode against existing published GitHub Releases
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::GitHub Release '$RELEASE_TAG' already exists. Bump versionCode and versionName before releasing."
+            exit 1
+          fi
+
+          if [ -f "APK/version.json" ]; then
+            PREV_CODE=$(node -e '
+              const fs = require("fs");
+              const j = JSON.parse(fs.readFileSync("APK/version.json", "utf8"));
+              if (j.rollback) { console.log(0); process.exit(0); }
+              console.log(Number(j.versionCode || 0));
+            ')
+            LATEST_TAG_PUBLISHED=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --exclude-drafts --exclude-pre-releases --json tagName -q '.[0].tagName // ""' || true)
+            if [ -n "$LATEST_TAG_PUBLISHED" ] && [ "$PREV_CODE" -ge "$VERSION_CODE" ]; then
+              echo "::error::Build versionCode ($VERSION_CODE) must be strictly higher than published APK/version.json ($PREV_CODE)."
+              exit 1
+            fi
+          fi
+
+          APK_FILENAME="ILMORA_v${VERSION_NAME}.apk"
+          echo "app_id=$APP_ID" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          echo "apk_filename=$APK_FILENAME" >> "$GITHUB_OUTPUT"
+
+      - name: Run unit and Robolectric tests
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest --no-daemon
+
+      - name: Build and sign release APK
+        id: build_apk
+        env:
+          KEYSTORE_PASS: ${{ secrets.ILMORA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ILMORA_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ILMORA_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYSTORE_FILE="$RUNNER_TEMP/ilmora-release.keystore"
+          BUILD_TOOLS_DIR=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n1)
+          if [ -z "$BUILD_TOOLS_DIR" ]; then
+            echo "::error::Android build-tools directory not found."
+            exit 1
+          fi
+          echo "BUILD_TOOLS_DIR=$BUILD_TOOLS_DIR" >> "$GITHUB_ENV"
+
+          mkdir -p "$RUNNER_TEMP/release-out"
+          FINAL_APK="$RUNNER_TEMP/release-out/${{ steps.meta.outputs.apk_filename }}"
+
+          if [ "$KEY_ALIAS" = "upload" ]; then
+            export KEYSTORE_PATH="$KEYSTORE_FILE"
+            export STORE_PASSWORD="$KEYSTORE_PASS"
+            export KEY_PASSWORD="$KEY_PASS"
+            ./gradlew :app:assembleRelease --no-daemon
+            BUILT_APK=$(find app/build/outputs/apk/release -maxdepth 1 -name "*.apk" | head -n1)
+            cp "$BUILT_APK" "$FINAL_APK"
+          else
+            # Keep app/build.gradle.kts signingConfigs untouched while supporting key aliases such as androiddebugkey
+            TMP_PASS="ilmora_tmp_build_only_123"
+            TMP_JKS="$RUNNER_TEMP/ephemeral-upload.jks"
+            rm -f "$TMP_JKS"
+            keytool -genkeypair -v \
+              -keystore "$TMP_JKS" \
+              -storepass "$TMP_PASS" \
+              -alias "upload" \
+              -keypass "$TMP_PASS" \
+              -keyalg RSA -keysize 2048 -validity 2 \
+              -dname "CN=ILMORA Ephemeral Build, O=ILMORA Technologies" >/dev/null 2>&1
+
+            export KEYSTORE_PATH="$TMP_JKS"
+            export STORE_PASSWORD="$TMP_PASS"
+            export KEY_PASSWORD="$TMP_PASS"
+            ./gradlew :app:assembleRelease --no-daemon
+            BUILT_APK=$(find app/build/outputs/apk/release -maxdepth 1 -name "*.apk" | head -n1)
+
+            WORK_APK="$RUNNER_TEMP/unsigned-work.apk"
+            ALIGNED_APK="$RUNNER_TEMP/aligned-work.apk"
+            cp "$BUILT_APK" "$WORK_APK"
+            zip -d "$WORK_APK" "META-INF/*.SF" "META-INF/*.RSA" "META-INF/*.DSA" "META-INF/*.EC" >/dev/null 2>&1 || true
+            "$BUILD_TOOLS_DIR/zipalign" -p -f 4 "$WORK_APK" "$ALIGNED_APK"
+            "$BUILD_TOOLS_DIR/apksigner" sign \
+              --ks "$KEYSTORE_FILE" \
+              --ks-pass env:KEYSTORE_PASS \
+              --ks-key-alias "$KEY_ALIAS" \
+              --key-pass env:KEY_PASS \
+              --v1-signing-enabled true \
+              --v2-signing-enabled true \
+              --v3-signing-enabled true \
+              --out "$FINAL_APK" \
+              "$ALIGNED_APK"
+            rm -f "$TMP_JKS" "$WORK_APK" "$ALIGNED_APK"
+          fi
+          echo "final_apk_path=$FINAL_APK" >> "$GITHUB_OUTPUT"
+
+      - name: Verify APK signature, package ID, version, and compute checksums
+        id: verify_apk
+        run: |
+          set -euo pipefail
+          FINAL_APK="${{ steps.build_apk.outputs.final_apk_path }}"
+          if [ ! -f "$FINAL_APK" ]; then
+            echo "::error::Built APK missing at $FINAL_APK"
+            exit 1
+          fi
+
+          CERT_REPORT=$("$BUILD_TOOLS_DIR/apksigner" verify --print-certs --verbose "$FINAL_APK")
+          echo "$CERT_REPORT"
+          SIGNING_SHA=$(printf '%s\n' "$CERT_REPORT" | sed -nE 's/.*certificate SHA-256 digest: ([0-9a-fA-F]+).*/\1/p' | head -n1 | tr '[:lower:]' '[:upper:]' | sed 's/\(..\)/\1:/g; s/:$//')
+
+          BADGING=$("$BUILD_TOOLS_DIR/aapt2" dump badging "$FINAL_APK" | head -n 5)
+          echo "$BADGING"
+          echo "$BADGING" | grep -q "name='${{ steps.meta.outputs.app_id }}'"
+          echo "$BADGING" | grep -q "versionCode='${{ steps.meta.outputs.version_code }}'"
+          echo "$BADGING" | grep -q "versionName='${{ steps.meta.outputs.version_name }}'"
+
+          APK_SHA256=$(sha256sum "$FINAL_APK" | awk '{print tolower($1)}')
+          APK_SIZE_BYTES=$(stat -c%s "$FINAL_APK")
+
+          echo "apk_sha256=$APK_SHA256" >> "$GITHUB_OUTPUT"
+          echo "apk_size_bytes=$APK_SIZE_BYTES" >> "$GITHUB_OUTPUT"
+          echo "signing_sha256=$SIGNING_SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Generate version.json and release notes bundle
+        env:
+          INPUT_MANDATORY: ${{ github.event.inputs.mandatory }}
+          INPUT_IMPORTANCE: ${{ github.event.inputs.importance }}
+          INPUT_MIN_SUPPORTED: ${{ github.event.inputs.min_supported_version }}
+          INPUT_NOTES: ${{ github.event.inputs.release_notes }}
+        run: |
+          set -euo pipefail
+          OUT_DIR="$RUNNER_TEMP/release-out"
+          NOTES_FILE="$OUT_DIR/release-notes.md"
+          if [ -n "${INPUT_NOTES:-}" ]; then
+            printf '%s\n' "$INPUT_NOTES" > "$NOTES_FILE"
+          elif [ -f "APK/RELEASE_NOTES.md" ]; then
+            cp "APK/RELEASE_NOTES.md" "$NOTES_FILE"
+          else
+            printf 'ILMORA Production Release %s (Build %s)\n' \
+              "${{ steps.meta.outputs.release_tag }}" \
+              "${{ steps.meta.outputs.version_code }}" > "$NOTES_FILE"
+          fi
+
+          node -e '
+            const fs = require("fs");
+            const notes = fs.readFileSync(process.argv[1], "utf8").trim();
+            const mandatory = String(process.env.INPUT_MANDATORY || "false") === "true"
+              || String(process.env.INPUT_IMPORTANCE || "").toLowerCase() === "mandatory";
+            const importance = mandatory ? "mandatory" : (process.env.INPUT_IMPORTANCE || "optional").toLowerCase();
+            const minSupported = Math.max(1, parseInt(process.env.INPUT_MIN_SUPPORTED || "1", 10) || 1);
+            const tag = "${{ steps.meta.outputs.release_tag }}";
+            const versionName = "${{ steps.meta.outputs.version_name }}";
+            const versionCode = Number("${{ steps.meta.outputs.version_code }}");
+            const apkFile = "${{ steps.meta.outputs.apk_filename }}";
+            const repo = "${{ github.repository }}";
+            const apkUrl = `https://github.com/${repo}/releases/download/${tag}/${apkFile}`;
+            const sha256 = "${{ steps.verify_apk.outputs.apk_sha256 }}";
+            const sizeBytes = Number("${{ steps.verify_apk.outputs.apk_size_bytes }}");
+            const signingSha256 = "${{ steps.verify_apk.outputs.signing_sha256 }}";
+            const today = new Date().toISOString().slice(0, 10);
+
+            const payload = {
+              applicationName: "ILMORA",
+              appName: "ILMORA",
+              packageName: "com.aistudio.ilmora.kxmpzq",
+              packageId: "com.aistudio.ilmora.kxmpzq",
+              versionName,
+              versionCode,
+              releaseTag: tag,
+              releaseTitle: `ILMORA ${tag} (Build ${versionCode})`,
+              apkUrl,
+              apkDownloadUrl: apkUrl,
+              sha256,
+              apkSha256: sha256,
+              apkSizeBytes: sizeBytes,
+              signingSha256,
+              mandatory,
+              mandatoryUpdate: mandatory,
+              importance,
+              minimumSupportedVersion: minSupported,
+              rollback: false,
+              releaseNotes: notes.slice(0, 3500),
+              releaseDate: today
+            };
+            fs.writeFileSync(process.argv[2], JSON.stringify(payload, null, 2) + "\n");
+          ' "$NOTES_FILE" "$OUT_DIR/version.json"
+
+      - name: Clean sensitive temporary keystore material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/ilmora-release.keystore" "$RUNNER_TEMP/ephemeral-upload.jks"
+
+      - name: Upload verified release bundle for Admin approval
+        uses: actions/upload-artifact@v4
+        with:
+          name: ilmora-release-bundle
+          path: |
+            ${{ runner.temp }}/release-out/${{ steps.meta.outputs.apk_filename }}
+            ${{ runner.temp }}/release-out/version.json
+            ${{ runner.temp }}/release-out/release-notes.md
+          retention-days: 14
+
+  publish_approved_release:
+    name: Admin-Approved GitHub Release Publish
+    needs: build_and_verify
+    runs-on: ubuntu-latest
+    environment: ilmora-production
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout default branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - name: Download verified release bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: ilmora-release-bundle
+          path: release-bundle
+
+      - name: Re-verify APK SHA-256 checksum before release publish
+        run: |
+          set -euo pipefail
+          ACTUAL_SHA=$(sha256sum "release-bundle/${{ needs.build_and_verify.outputs.apk_filename }}" | awk '{print tolower($1)}')
+          if [ "$ACTUAL_SHA" != "${{ needs.build_and_verify.outputs.apk_sha256 }}" ]; then
+            echo "::error::Artifact SHA-256 mismatch ($ACTUAL_SHA != ${{ needs.build_and_verify.outputs.apk_sha256 }})."
+            exit 1
+          fi
+
+      - name: Publish GitHub Release with APK and version.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${{ needs.build_and_verify.outputs.release_tag }}"
+          VNAME="${{ needs.build_and_verify.outputs.version_name }}"
+          VCODE="${{ needs.build_and_verify.outputs.version_code }}"
+          APK_FILE="release-bundle/${{ needs.build_and_verify.outputs.apk_filename }}"
+
+          gh release create "$TAG" \
+            "$APK_FILE" \
+            "release-bundle/version.json" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "ILMORA $TAG (Build $VCODE)" \
+            --notes-file "release-bundle/release-notes.md" \
+            --latest
+
+      - name: Update APK/version.json on repository default branch
+        run: |
+          set -euo pipefail
+          mkdir -p APK
+          cp "release-bundle/version.json" "APK/version.json"
+          git config user.name "ILMORA Release Automation"
+          git config user.email "release-bot@ilmora-technologies.local"
+          git add APK/version.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): publish ILMORA ${{ needs.build_and_verify.outputs.release_tag }} (Build ${{ needs.build_and_verify.outputs.version_code }}) [skip ci]"
+            git pull --rebase origin "${{ github.event.repository.default_branch }}"
+            git push origin "${{ github.event.repository.default_branch }}"
+          fi

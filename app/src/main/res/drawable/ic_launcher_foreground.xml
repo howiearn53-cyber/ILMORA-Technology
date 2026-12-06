@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Shopping bag body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M28,43.6 L80,43.6 L74.8,77.4 C74.28,80.52 71.68,82.6 68.56,82.6 L39.44,82.6 C36.32,82.6 33.72,80.52 33.2,77.4 Z" />
+    <!-- Orange bag handle -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M41,43.6 L41,37.88 C41,30.86 46.72,25.4 54,25.4 C61.28,25.4 67,30.86 67,37.88 L67,43.6"
+        android:strokeWidth="6.2"
+        android:strokeColor="#FF8A24"
+        android:strokeLineCap="round" />
+    <!-- Bold M monogram -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M38.92,59.2 L46.72,51.92 L52.44,61.8 L60.24,51.92"
+        android:strokeWidth="6.4"
+        android:strokeColor="#1746A2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Orange speed/delivery lines -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M62.32,67 L73.24,67 M65.96,73.5 L77.4,73.5"
+        android:strokeWidth="4.6"
+        android:strokeColor="#FF8A24"
+        android:strokeLineCap="round" />
+</vector>

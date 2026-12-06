@@ -1,0 +1,30 @@
+<resources>
+    <string name="app_name">ILMORA</string>
+    <string name="company_name">ILMORA TECHNOLOGIES</string>
+    <string name="splash_subtitle">HOME DELIVERY SERVICE</string>
+    <string name="splash_badge">MAKLI ONLY • FREE DELIVERY</string>
+    <string name="offline_banner_text">Offline Mode — Local catalog &amp; saved data remain active.</string>
+    <string name="action_reload">Reload</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="error_title">Connection Issue</string>
+    <string name="error_default_desc">Could not load the ILMORA interface. Please try reloading.</string>
+    <string name="cd_offline_icon">Offline indicator</string>
+    <string name="cd_error_icon">Error warning</string>
+    <string name="update_dialog_title">New Version Available</string>
+    <string name="update_now_button">UPDATE NOW</string>
+    <string name="update_retry_button">Retry Download</string>
+    <string name="update_cancel_button">Cancel Download</string>
+    <string name="update_later_button">Remind Me Later</string>
+    <string name="update_install_ready_button">Install Verified APK</string>
+    <string name="update_open_permission_settings">Allow Install Permission</string>
+    <string name="update_downloading">Downloading verified APK…</string>
+    <string name="update_checksum_verified">SHA-256 &amp; signing certificate verified</string>
+    <string name="update_mandatory_notice">This installed version of ILMORA is no longer supported. Update now to continue.</string>
+    <string name="update_notif_channel_name">App Updates</string>
+    <string name="update_notif_channel_desc">Notifications when a verified ILMORA app update is available.</string>
+    <string name="location_enable_prompt">Please Enable Your Location to Continue.</string>
+    <string name="open_location_settings">Open Location Settings</string>
+    <string name="rider_tracking_channel_name">Rider Live Duty Location</string>
+    <string name="rider_tracking_notif_title">ILMORA Rider Duty Active</string>
+    <string name="rider_tracking_notif_body">Sharing live GPS location with ILMORA Admin while on duty.</string>
+</resources>

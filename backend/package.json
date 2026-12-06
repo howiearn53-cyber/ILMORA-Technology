@@ -1,0 +1,14 @@
+{
+  "name": "ilmora-github-release-backend",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Secure backend proxy for ILMORA Technologies GitHub Control Center, controlled repository commits, APK release publishing, and verified update feeds.",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/server.test.js"
+  }
+}

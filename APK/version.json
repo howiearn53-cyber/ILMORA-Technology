@@ -1,0 +1,23 @@
+{
+  "applicationName": "ILMORA",
+  "appName": "ILMORA",
+  "packageName": "com.aistudio.ilmora.kxmpzq",
+  "packageId": "com.aistudio.ilmora.kxmpzq",
+  "versionName": "1.4.0",
+  "versionCode": 5,
+  "releaseTag": "v1.4.0",
+  "releaseTitle": "ILMORA v1.4.0 (Build 5)",
+  "apkUrl": "https://github.com/howiearn53-cyber/ilmora-technologies/releases/download/v1.4.0/ILMORA.apk",
+  "apkDownloadUrl": "https://github.com/howiearn53-cyber/ilmora-technologies/releases/download/v1.4.0/ILMORA.apk",
+  "sha256": "701239ff5896d6f58992b2f2d59022a7e5073c7415193a3bae6fc5f3ae933407",
+  "apkSha256": "701239ff5896d6f58992b2f2d59022a7e5073c7415193a3bae6fc5f3ae933407",
+  "apkSizeBytes": 21943834,
+  "signingSha256": "53:CB:52:3F:B1:66:E4:3B:4F:21:CA:CB:1F:26:09:A0:11:7F:3A:EA:33:07:6D:78:D8:4D:47:8F:F8:55:FF:83",
+  "mandatory": false,
+  "mandatoryUpdate": false,
+  "importance": "optional",
+  "minimumSupportedVersion": 1,
+  "rollback": false,
+  "releaseNotes": "ILMORA v1.4.0 (Build 5): Redesigned 3-option Customer Menu (Smart Shop Assistant, Family Shopping List, App Update), AI-powered Smart Shop Assistant via Firebase AI Logic with English/Urdu product discovery and live-catalog recommendations, upgraded Family Shopping List with item editing, Purchased/Pending filters, cost estimates and HTTPS cross-device sync, and dedicated App Update screen with live download progress, SHA-256 verification and cancel/retry controls.",
+  "releaseDate": "2026-12-06"
+}

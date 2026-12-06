@@ -1,0 +1,18 @@
+{
+  "applicationName": "ILMORA",
+  "packageName": "com.aistudio.ilmora.kxmpzq",
+  "versionName": "1.4.0",
+  "versionCode": 5,
+  "releaseTag": "v1.4.0",
+  "releaseTitle": "ILMORA v1.4.0 (Build 5)",
+  "apkFileName": "ILMORA.apk",
+  "apkDownloadUrl": "https://github.com/howiearn53-cyber/ilmora-technologies/releases/download/v1.4.0/ILMORA.apk",
+  "sha256": "701239ff5896d6f58992b2f2d59022a7e5073c7415193a3bae6fc5f3ae933407",
+  "apkSizeBytes": 21943834,
+  "signingSha256": "53:CB:52:3F:B1:66:E4:3B:4F:21:CA:CB:1F:26:09:A0:11:7F:3A:EA:33:07:6D:78:D8:4D:47:8F:F8:55:FF:83",
+  "repository": "https://github.com/howiearn53-cyber/ilmora-technologies",
+  "releaseDate": "2026-12-06",
+  "mandatory": false,
+  "importance": "optional",
+  "minimumSupportedVersion": 1
+}
