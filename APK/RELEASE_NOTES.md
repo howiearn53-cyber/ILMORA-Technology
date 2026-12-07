@@ -1,5 +1,16 @@
 # ILMORA Production Release Notes
 
+## v1.6.0 (Build 7) — Local Admin Random Password Generator & Android Keystore Management
+- **100% Local Admin Authentication (`LocalAdminAuthManager.kt`)**: Removed backend, HTTPS API URL, Firebase, OTP, and GitHub dependencies from Admin sign-in; Admin username remains fixed read-only `admin`.
+- **Cryptographically Secure Initial Setup (`SecureRandom`)**: Generates a 16-character strong Admin password (uppercase, lowercase, numbers, special characters) on first setup, displays it clearly with **Copy** and **Show/Hide** controls, and requires explicit confirmation before persisting.
+- **Android Keystore + Salted PBKDF2 Storage**: Stores a salted `PBKDF2WithHmacSHA256` (`120,000` iterations) hash encrypted via **Android Keystore AES-256-GCM** (`MODE_PRIVATE` SharedPreferences), persisting across app updates without plaintext storage or resets.
+- **Optional Password Management & Role Isolation**: Added **Admin Settings → Security → Change Admin Password** (requiring `Current Password`, `New Password`, and `Confirm New Password`) with immediate invalidation of the old password and older sessions, while preserving Rider isolation and documenting the device-local limitation.
+
+## v1.5.0 (Build 6) — Fixed Admin Authentication, Initial Password Setup & Authorized Recovery
+- **Fixed Admin Username (`admin`)**: Standardized the single active Admin username to locked read-only `admin` with seamless migration of any legacy Admin store records without resetting existing credentials.
+- **Initial Password Creation & Optional Change Password**: Added first-run Admin password setup with strength meter and confirmation, plus an optional **Admin Account → Change Password** workflow inside System Settings (`Current Password`, `New Password`, `Confirm New Password`) that immediately invalidates previous passwords and older tokens.
+- **Authorized Server Recovery & Automatic Backend Connection**: Removed manual Backend URL input from Admin Login via BuildConfig/ConfigStore automatic HTTPS wiring, added rate-limited server-secret Admin password recovery (`/api/admin/auth/recover`), and enforced strict Admin vs Rider session/credential separation.
+
 ## v1.4.0 (Build 5) — Customer Menu Redesign, AI Smart Shop Assistant & Secure App Update
 - **Redesigned 3-Option Customer Menu**: Streamlined the Customer Menu strictly to **Smart Shop Assistant**, **Family Shopping List**, and **App Update**, removing legacy obsolete customer menu items and routes while keeping Admin and Rider systems intact.
 - **AI Smart Shop Assistant (Firebase AI Logic + App Check)**: Added natural-language product discovery in English and Urdu, complementary in-stock recommendations, clear handling of out-of-stock/unavailable requests, live catalog prices/images/stock, and direct `+ Cart` / `+ List` actions.

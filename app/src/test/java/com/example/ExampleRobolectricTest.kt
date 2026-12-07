@@ -31,15 +31,15 @@ class ExampleRobolectricTest {
   @get:Rule val composeTestRule = createAndroidComposeRule<MainActivity>()
 
   @Test
-  fun `app name and version match ILMORA v1_4_0 requirements`() {
+  fun `app name and version match ILMORA v1_6_0 requirements`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     assertEquals("ILMORA", context.getString(R.string.app_name))
-    assertEquals("1.4.0", BuildConfig.VERSION_NAME)
-    assertEquals(5, BuildConfig.VERSION_CODE)
+    assertEquals("1.6.0", BuildConfig.VERSION_NAME)
+    assertEquals(7, BuildConfig.VERSION_CODE)
   }
 
   @Test
-  fun `bundled upgraded HTML asset exists and enforces v1_4_0 3-option customer menu and features`() {
+  fun `bundled upgraded HTML asset exists and enforces v1_6_0 local admin security and features`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val html = context.assets.open("index.html").bufferedReader().use { it.readText() }
     val required =
@@ -47,10 +47,25 @@ class ExampleRobolectricTest {
         "ilmora_home_delivery_production_v1",
         "ilmora_customer_session_v1",
         "ilmora_customer_cart_v1",
-        "authenticateAdmin",
-        "checkAdminAuthStatus",
-        "setupInitialAdminAccount",
-        "staffBackendUrlInp",
+        "checkLocalAdminStatus",
+        "confirmInitialAdminSetup",
+        "authenticateLocalAdmin",
+        "changeLocalAdminPassword",
+        "logoutLocalAdminSession",
+        "generateStrongAdminPassword",
+        "copySensitiveText",
+        "adminInitialSetupBox",
+        "initialGeneratedPassInput",
+        "toggleInitialGenPassEyeBtn",
+        "copyInitialGenPassBtn",
+        "confirmInitialPassSavedChk",
+        "admGenerateStrongPassBtn",
+        "admConfirmNewPassInp",
+        "toggleAdminChangePassBtn",
+        "Admin Settings → Security → Change Admin Password",
+        "Device-Local Limitation",
+        "staffUserFixedBadge",
+        "evaluateAdminPasswordStrength",
         "rider_makli1",
         "IlmoraAndroidBridge",
         "exportBackupJson",
@@ -112,7 +127,7 @@ class ExampleRobolectricTest {
         "adminAuditLogs",
         // Part 4 & Part 5: GitHub Control Center, Release Management & In-App Update System
         "howiearn53-cyber",
-        "ilmora-technologies",
+        "ILMORA-Technology",
         "GitHub Control Center",
         "App Update Management",
         "renderInAppUpdateBanner",
@@ -177,6 +192,15 @@ class ExampleRobolectricTest {
         "toggleAutoUpdateBtn",
         "Faheem7213",
         "ADMIN_PASSWORD",
+        "ilmora-technologies",
+        "staffBackendUrlInp",
+        "staffBackendBox",
+        "ilmora_admin",
+        "recoverAdminPassword",
+        "adminRecoverForm",
+        "openAdminRecoverBtn",
+        "resolveConfiguredAdminBackendUrl",
+        "setupInitialAdminAccount",
       )
       .forEach { removed ->
         assertFalse("Removed duplicate/legacy artifact or secret should not exist: $removed", html.contains(removed))
@@ -450,11 +474,27 @@ class ExampleRobolectricTest {
   }
 
   @Test
-  fun `config store defaults to official ilmora github repo and enforces remind later cooldown`() {
+  fun `config store defaults to official ilmora github repo, migrates legacy name, and enforces remind later cooldown`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val initial = IlmoraConfigStore.loadConfig(context)
     assertEquals("howiearn53-cyber", initial.githubOwner)
-    assertEquals("ilmora-technologies", initial.githubRepo)
+    assertEquals("ILMORA-Technology", initial.githubRepo)
+
+    // Verify automatic migration if older app saved legacy "ilmora-technologies"
+    IlmoraConfigStore.saveConfig(
+      context,
+      IlmoraNativeConfig(
+        githubOwner = "howiearn53-cyber",
+        githubRepo = "ilmora-technologies",
+        updateManifestUrl = "https://github.com/howiearn53-cyber/ilmora-technologies/releases/latest/download/version.json",
+      ),
+    )
+    val migrated = IlmoraConfigStore.loadConfig(context)
+    assertEquals("ILMORA-Technology", migrated.githubRepo)
+    assertEquals(
+      "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/latest/download/version.json",
+      migrated.updateManifestUrl,
+    )
 
     val t0 = 1_750_000_000_000L
     IlmoraConfigStore.markOptionalVersionDismissed(context, 7, nowMs = t0)
@@ -466,10 +506,10 @@ class ExampleRobolectricTest {
   @Test
   fun `update manager verifies sha256 digest and rejects tag pages or mismatched checksums`() {
     assertFalse(
-      UpdateManager.isDirectApkAssetUrl("https://github.com/howiearn53-cyber/ilmora-technologies/releases/tag/v1.3.0")
+      UpdateManager.isDirectApkAssetUrl("https://github.com/howiearn53-cyber/ILMORA-Technology/releases/tag/v1.3.0")
     )
     assertTrue(
-      UpdateManager.isDirectApkAssetUrl("https://github.com/howiearn53-cyber/ilmora-technologies/releases/download/v1.3.0/ILMORA_v1.3.0.apk")
+      UpdateManager.isDirectApkAssetUrl("https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.3.0/ILMORA_v1.3.0.apk")
     )
 
     val expectedSha = "a".repeat(64)
@@ -485,7 +525,7 @@ class ExampleRobolectricTest {
             "name": "ILMORA_v1.3.0.apk",
             "size": 12345678,
             "digest": "sha256:$expectedSha",
-            "browser_download_url": "https://github.com/howiearn53-cyber/ilmora-technologies/releases/download/v1.3.0/ILMORA_v1.3.0.apk"
+            "browser_download_url": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.3.0/ILMORA_v1.3.0.apk"
           }
         ]
       }
@@ -538,7 +578,7 @@ class ExampleRobolectricTest {
         "draft": true,
         "prerelease": false,
         "assets": [
-          { "name": "ILMORA_v1.3.0.apk", "browser_download_url": "https://github.com/howiearn53-cyber/ilmora-technologies/releases/download/v1.3.0/ILMORA_v1.3.0.apk" }
+          { "name": "ILMORA_v1.3.0.apk", "browser_download_url": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.3.0/ILMORA_v1.3.0.apk" }
         ]
       }
       """.trimIndent()
@@ -553,7 +593,7 @@ class ExampleRobolectricTest {
         "draft": false,
         "prerelease": true,
         "assets": [
-          { "name": "ILMORA_v1.3.0.apk", "browser_download_url": "https://github.com/howiearn53-cyber/ilmora-technologies/releases/download/v1.3.0/ILMORA_v1.3.0.apk" }
+          { "name": "ILMORA_v1.3.0.apk", "browser_download_url": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.3.0/ILMORA_v1.3.0.apk" }
         ]
       }
       """.trimIndent()
@@ -584,7 +624,7 @@ class ExampleRobolectricTest {
             "versionName": "1.3.0",
             "versionCode": 4,
             "packageId": "com.wrong.package",
-            "apkDownloadUrl": "https://github.com/howiearn53-cyber/ilmora-technologies/releases/download/v1.3.0/app.apk"
+            "apkDownloadUrl": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.3.0/app.apk"
           }
           """.trimIndent(),
         currentVersionCode = 3,
@@ -618,7 +658,7 @@ class ExampleRobolectricTest {
         "packageName": "com.aistudio.ilmora.kxmpzq",
         "versionName": "1.3.1",
         "versionCode": 5,
-        "apkUrl": "https://github.com/howiearn53-cyber/ilmora-technologies/releases/download/v1.3.1/ILMORA_v1.3.1.apk",
+        "apkUrl": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.3.1/ILMORA_v1.3.1.apk",
         "sha256": "${"b".repeat(64)}",
         "apkSizeBytes": 9876543,
         "mandatory": true,
@@ -641,7 +681,7 @@ class ExampleRobolectricTest {
     assertEquals("com.aistudio.ilmora.kxmpzq", parsed.packageId)
     assertEquals("b".repeat(64), parsed.apkSha256)
     assertEquals(
-      "https://github.com/howiearn53-cyber/ilmora-technologies/releases/download/v1.3.1/ILMORA_v1.3.1.apk",
+      "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.3.1/ILMORA_v1.3.1.apk",
       parsed.apkDownloadUrl,
     )
   }
@@ -729,14 +769,117 @@ class ExampleRobolectricTest {
     }
 
   @Test
-  fun `admin auth client enforces HTTPS URLs fail-closed`() = runBlocking {
-    val statusRes = JSONObject(AdminAuthClient.checkAuthStatus("http://insecure.ilmora.pk"))
-    assertFalse(statusRes.getBoolean("ok"))
-    assertFalse(statusRes.getBoolean("configured"))
+  fun `local admin auth manager generates strong random passwords, requires confirmation, protects without plaintext, persists across launches, and supports password change`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    context.getSharedPreferences("ilmora_local_admin_auth_v1", Context.MODE_PRIVATE).edit().clear().commit()
+    LocalAdminAuthManager.resetVolatileStateForTests()
+    val testProtector = LocalAdminAuthManager.createTestKeyProtector()
 
-    val loginRes =
-      JSONObject(AdminAuthClient.loginAdmin("http://insecure.ilmora.pk", "ilmora_admin", "StrongPass123"))
-    assertFalse(loginRes.getBoolean("ok"))
+    assertEquals("admin", LocalAdminAuthManager.FIXED_ADMIN_USERNAME)
+
+    // 1. Cryptographically random strong password composition check
+    val sampleA = LocalAdminAuthManager.generateStrongPassword()
+    val sampleB = LocalAdminAuthManager.generateStrongPassword()
+    assertTrue(sampleA.length >= 16)
+    assertTrue(sampleA.any { it in 'A'..'Z' })
+    assertTrue(sampleA.any { it in 'a'..'z' })
+    assertTrue(sampleA.any { it in '0'..'9' })
+    assertTrue(sampleA.any { !it.isLetterOrDigit() })
+    assertTrue("Two SecureRandom passwords must differ", sampleA != sampleB)
+
+    // 2. First-run check generates initial random password and holds only in memory until confirmed
+    val statusInitial = JSONObject(LocalAdminAuthManager.checkStatusInternal(context, testProtector))
+    assertTrue(statusInitial.getBoolean("ok"))
+    assertFalse(statusInitial.getBoolean("initialized"))
+    assertTrue(statusInitial.getBoolean("setupRequired"))
+    assertTrue(statusInitial.getBoolean("deviceLocal"))
+    val generatedPw = statusInitial.getString("generatedPassword")
+    assertTrue(generatedPw.length >= 16)
+    assertEquals(null, LocalAdminAuthManager.validatePasswordComplexity(generatedPw))
+
+    // Unconfirmed setup must be rejected
+    val unconfirmed =
+      JSONObject(LocalAdminAuthManager.confirmInitialSetupInternal(context, confirmedSaved = false, protector = testProtector))
+    assertFalse(unconfirmed.getBoolean("ok"))
+
+    // 3. Confirmed setup persists salted hash encrypted via KeyProtector without plaintext on disk
+    val confirmed =
+      JSONObject(LocalAdminAuthManager.confirmInitialSetupInternal(context, confirmedSaved = true, protector = testProtector, nowMs = 1_000_000L))
+    assertTrue(confirmed.getBoolean("ok"))
+    assertTrue(confirmed.getBoolean("initialized"))
+    val initialToken = confirmed.getString("token")
+    assertTrue(LocalAdminAuthManager.isSessionValid(initialToken, nowMs = 1_001_000L))
+
+    val rawPrefs = context.getSharedPreferences("ilmora_local_admin_auth_v1", Context.MODE_PRIVATE).all
+    assertFalse("Plaintext password must never be stored", rawPrefs.values.any { it.toString().contains(generatedPw) })
+    assertFalse("Hash/record must not expose admin literal in plaintext", rawPrefs.values.any { it.toString().contains("\"hashB64\"") })
+
+    // 4. Subsequent launch / upgrade check must preserve stored credentials and not regenerate
+    val statusAfter = JSONObject(LocalAdminAuthManager.checkStatusInternal(context, testProtector))
+    assertTrue(statusAfter.getBoolean("ok"))
+    assertTrue(statusAfter.getBoolean("initialized"))
+    assertFalse(statusAfter.getBoolean("setupRequired"))
+    assertFalse(statusAfter.has("generatedPassword"))
+
+    // 5. Rejects non-admin username and wrong password; accepts fixed 'admin' + generated password
+    val wrongUser =
+      JSONObject(LocalAdminAuthManager.authenticateInternal(context, "rider_makli1", generatedPw, testProtector, nowMs = 1_002_000L))
+    assertFalse(wrongUser.getBoolean("ok"))
+
+    val wrongPass =
+      JSONObject(LocalAdminAuthManager.authenticateInternal(context, "admin", "WrongPass#1", testProtector, nowMs = 1_003_000L))
+    assertFalse(wrongPass.getBoolean("ok"))
+
+    val goodLogin =
+      JSONObject(LocalAdminAuthManager.authenticateInternal(context, "admin", generatedPw, testProtector, nowMs = 1_004_000L))
+    assertTrue(goodLogin.getBoolean("ok"))
+    val sessionToken = goodLogin.getString("token")
+
+    // 6. Change password requires current password, strong complexity, and confirmation; invalidates old password & sessions
+    val badChangeConfirm =
+      JSONObject(LocalAdminAuthManager.changePasswordInternal(context, sessionToken, generatedPw, "StrongNew#2026", "Mismatch#2026", testProtector, nowMs = 1_005_000L))
+    assertFalse(badChangeConfirm.getBoolean("ok"))
+
+    val badChangeCur =
+      JSONObject(LocalAdminAuthManager.changePasswordInternal(context, sessionToken, "NotCurrent#1", "StrongNew#2026", "StrongNew#2026", testProtector, nowMs = 1_005_000L))
+    assertFalse(badChangeCur.getBoolean("ok"))
+
+    val newStrongPass = "Ilmora@Admin#2026"
+    val goodChange =
+      JSONObject(LocalAdminAuthManager.changePasswordInternal(context, sessionToken, generatedPw, newStrongPass, newStrongPass, testProtector, nowMs = 1_006_000L))
+    assertTrue(goodChange.getBoolean("ok"))
+    val rotatedToken = goodChange.getString("token")
+    assertTrue(rotatedToken != sessionToken)
+    assertFalse("Old token must be invalidated immediately", LocalAdminAuthManager.isSessionValid(sessionToken, nowMs = 1_006_500L))
+    assertTrue("New token must be active", LocalAdminAuthManager.isSessionValid(rotatedToken, nowMs = 1_006_500L))
+
+    val oldPassLogin =
+      JSONObject(LocalAdminAuthManager.authenticateInternal(context, "admin", generatedPw, testProtector, nowMs = 1_007_000L))
+    assertFalse("Old password must stop working immediately after rotation", oldPassLogin.getBoolean("ok"))
+
+    val newPassLogin =
+      JSONObject(LocalAdminAuthManager.authenticateInternal(context, "admin", newStrongPass, testProtector, nowMs = 1_008_000L))
+    assertTrue("New password must authenticate cleanly", newPassLogin.getBoolean("ok"))
+    val finalToken = newPassLogin.getString("token")
+
+    // 7. Logout invalidates token
+    LocalAdminAuthManager.logout(finalToken)
+    assertFalse(LocalAdminAuthManager.isSessionValid(finalToken, nowMs = 1_008_500L))
+
+    // 8. Rate-limiting blocks repeated failed guesses cleanly
+    for (i in 1..5) {
+      val failAttempt =
+        JSONObject(LocalAdminAuthManager.authenticateInternal(context, "admin", "BadGuess!$i", testProtector, nowMs = 1_010_000L + i))
+      assertFalse(failAttempt.getBoolean("ok"))
+    }
+    val lockedAttempt =
+      JSONObject(LocalAdminAuthManager.authenticateInternal(context, "admin", newStrongPass, testProtector, nowMs = 1_010_100L))
+    assertFalse("Cooldown lockout should block even valid attempt temporarily", lockedAttempt.getBoolean("ok"))
+    assertTrue(lockedAttempt.getString("message").contains("Too many", ignoreCase = true))
+
+    val afterCooldown =
+      JSONObject(LocalAdminAuthManager.authenticateInternal(context, "admin", newStrongPass, testProtector, nowMs = 1_080_000L))
+    assertTrue("Valid login succeeds after lockout cooldown expires", afterCooldown.getBoolean("ok"))
   }
 
   @Test

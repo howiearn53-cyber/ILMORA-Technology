@@ -1,8 +1,8 @@
 # ILMORA Technologies — Production APK Release & Update Infrastructure
 
-Official repository: `https://github.com/howiearn53-cyber/ilmora-technologies`
+Official repository: `https://github.com/howiearn53-cyber/ILMORA-Technology`
 Android Application ID (`packageName`): `com.aistudio.ilmora.kxmpzq`
-Current Android APK Release: `versionName = "1.4.0"`, `versionCode = 5` (Companion Web App: `1.4.0`)
+Current Android APK Release: `versionName = "1.6.0"`, `versionCode = 7` (Companion Web App: `1.6.0`)
 
 ## Folder Structure
 
@@ -14,7 +14,7 @@ Current Android APK Release: `versionName = "1.4.0"`, `versionCode = 5` (Compani
 ## How Production Releases Work
 
 1. **Automated Build & Verification (`.github/workflows/ilmora-release.yml`)**
-   - Triggers manually via **Actions -> ILMORA Production APK Release -> Run workflow** or automatically on pushing a `v*` Git tag (`v1.3.1`, `v1.4.0`, etc.).
+   - Triggers manually via **Actions -> ILMORA Production APK Release -> Run workflow** or automatically on pushing a `v*` Git tag (`v1.4.0`, `v1.5.0`, etc.).
    - Validates `applicationId == com.aistudio.ilmora.kxmpzq`, valid semver `versionName`, and strictly increasing `versionCode` (blocks duplicate/lower builds).
    - Executes unit & Robolectric verification (`gradle :app:testDebugUnitTest`).
    - Decodes the signing keystore into temporary runner storage, signs the APK with APK Signature Scheme v1/v2/v3, runs `apksigner verify` and `aapt2 dump badging`, and computes exact `sha256`, `apkSizeBytes`, and `signingSha256`.

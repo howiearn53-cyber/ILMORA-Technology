@@ -34,11 +34,16 @@ object IlmoraConfigStore {
   // inside the Android APK. Authenticated writes go exclusively via HTTPS backend.
   // =========================================================================
   const val DEFAULT_GITHUB_OWNER = "howiearn53-cyber"
-  const val DEFAULT_GITHUB_REPO = "ilmora-technologies"
+  const val DEFAULT_GITHUB_REPO = "ILMORA-Technology"
   const val DEFAULT_GITHUB_ASSET_PATTERN = ".apk"
   const val DEFAULT_MANIFEST_URL = ""
   const val DEFAULT_STABLE_MANIFEST_PATH = "APK/version.json"
-  const val DEFAULT_BACKEND_URL = ""
+  val DEFAULT_BACKEND_URL: String
+    get() =
+      BuildConfig.ILMORA_BACKEND_BASE_URL.trim()
+        .trimEnd('/')
+        .takeIf { it.startsWith("https://", ignoreCase = true) }
+        ?: ""
   const val DEFAULT_REMIND_LATER_HOURS = 24
 
   private const val AUTO_UPDATE_INTERVAL_MS = 12L * 60L * 60L * 1000L // 12 hours
@@ -73,11 +78,32 @@ object IlmoraConfigStore {
     val owner =
       (prefs.getString(KEY_GH_OWNER, DEFAULT_GITHUB_OWNER) ?: DEFAULT_GITHUB_OWNER)
         .ifBlank { DEFAULT_GITHUB_OWNER }
-    val repo =
+    val rawRepo =
       (prefs.getString(KEY_GH_REPO, DEFAULT_GITHUB_REPO) ?: DEFAULT_GITHUB_REPO)
         .ifBlank { DEFAULT_GITHUB_REPO }
-    return IlmoraNativeConfig(
-      updateManifestUrl = prefs.getString(KEY_UPDATE_URL, DEFAULT_MANIFEST_URL) ?: DEFAULT_MANIFEST_URL,
+    val repo =
+      if (owner.equals(DEFAULT_GITHUB_OWNER, ignoreCase = true) &&
+          rawRepo.equals("ilmora-technologies", ignoreCase = true)
+      ) {
+        prefs.edit().putString(KEY_GH_REPO, DEFAULT_GITHUB_REPO).apply()
+        DEFAULT_GITHUB_REPO
+      } else {
+        rawRepo
+      }
+    val rawManifestUrl = prefs.getString(KEY_UPDATE_URL, DEFAULT_MANIFEST_URL) ?: DEFAULT_MANIFEST_URL
+    val manifestUrl =
+      if (rawManifestUrl.contains("howiearn53-cyber/ilmora-technologies", ignoreCase = true)) {
+        val migratedUrl =
+          rawManifestUrl.replace("howiearn53-cyber/ilmora-technologies", "howiearn53-cyber/ILMORA-Technology", ignoreCase = true)
+        prefs.edit().putString(KEY_UPDATE_URL, migratedUrl).apply()
+        migratedUrl
+      } else {
+        rawManifestUrl
+      }
+      val savedBackendUrl =
+        (prefs.getString(KEY_BACKEND_URL, "") ?: "").trim().trimEnd('/')
+      return IlmoraNativeConfig(
+      updateManifestUrl = manifestUrl,
       githubOwner = owner,
       githubRepo = repo,
       githubAssetPattern =
@@ -87,7 +113,7 @@ object IlmoraConfigStore {
       otpWebhookUrl = prefs.getString(KEY_OTP_URL, "") ?: "",
       mapsApiKey = prefs.getString(KEY_MAPS_KEY, "") ?: "",
       syncEndpointUrl = prefs.getString(KEY_SYNC_URL, "") ?: "",
-      backendBaseUrl = prefs.getString(KEY_BACKEND_URL, DEFAULT_BACKEND_URL) ?: DEFAULT_BACKEND_URL,
+      backendBaseUrl = savedBackendUrl.ifBlank { DEFAULT_BACKEND_URL },
       remindLaterHours =
         prefs.getInt(KEY_REMIND_LATER_HOURS, DEFAULT_REMIND_LATER_HOURS).coerceIn(1, 720),
       shareVersionTelemetry = prefs.getBoolean(KEY_SHARE_TELEMETRY, false),

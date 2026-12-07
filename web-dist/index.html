@@ -724,47 +724,76 @@
        MODAL: 5-TAP HIDDEN STAFF LOGIN (ADMIN & RIDER ONLY — SEPARATE FROM CUSTOMER)
        ========================================================================= -->
   <div id="staffLoginModal" class="fixed inset-0 z-50 hidden ilmora-modal-backdrop items-center justify-center p-4 no-print" role="dialog" aria-modal="true">
-    <div class="bg-white w-full max-w-md rounded-3xl p-5 sm:p-6 shadow-2xl border border-slate-200">
-      <div class="flex items-center justify-between mb-3">
+    <div class="bg-white w-full max-w-md rounded-3xl p-5 sm:p-6 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
         <div>
-          <span class="text-[10px] font-black uppercase tracking-wider bg-teal-100 text-teal-800 px-2.5 py-0.5 rounded-full">
+          <span class="text-[10px] font-black uppercase tracking-wider bg-[#F3F6FA] text-[#1746A2] border border-blue-200 px-2.5 py-0.5 rounded-full">
             ILMORA TECHNOLOGIES
           </span>
-          <h2 class="text-lg font-black text-slate-900 mt-1">Staff Security Sign In</h2>
+          <h2 id="staffModalHeading" class="text-lg font-black text-slate-900 mt-1">Staff Security Sign In</h2>
+          <p id="staffModalSub" class="text-[11px] font-semibold text-slate-500">Role-isolated access for Admin and Delivery Riders.</p>
         </div>
-        <button id="closeStaffLoginBtn" type="button" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-700">✕</button>
+        <button id="closeStaffLoginBtn" type="button" aria-label="Close Staff Login" class="w-9 h-9 rounded-full bg-slate-100 font-bold text-slate-700 shrink-0">✕</button>
+      </div>
+
+      <div id="staffRoleWrap" class="mb-3">
+        <label id="staffRoleLabel" for="staffRoleSelect" class="block text-xs font-extrabold text-slate-700 mb-1">Select Staff Role</label>
+        <select id="staffRoleSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-xs sm:text-sm font-bold bg-white">
+          <option value="admin">Admin</option>
+          <option value="rider">Rider</option>
+        </select>
+      </div>
+
+      <div id="staffAdminAuthStatusBanner" class="mb-3 rounded-xl bg-[#F3F6FA] border border-slate-200 px-3 py-2 text-[11px] font-bold text-[#1746A2]">
+        Checking local Android Keystore security status...
       </div>
 
       <form id="staffLoginForm" class="space-y-3">
-        <div>
-          <label for="staffRoleSelect" class="block text-xs font-extrabold text-slate-700 mb-1">Select Staff Role</label>
-          <select id="staffRoleSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-xs sm:text-sm font-bold bg-white">
-            <option value="admin">Admin</option>
-            <option value="rider">Rider</option>
-          </select>
-        </div>
-
-        <div id="staffBackendBox" class="rounded-2xl bg-[#F3F6FA] border border-slate-200 p-3 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <label for="staffBackendUrlInp" class="text-[11px] font-black text-[#1746A2]">HTTPS Auth Backend URL</label>
-            <button id="staffCheckBackendBtn" type="button" class="text-[11px] font-extrabold text-[#1746A2] underline">Check Server</button>
-          </div>
-          <input id="staffBackendUrlInp" type="url" autocomplete="url"
-                 placeholder="https://your-ilmora-backend.example.com"
-                 class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white" />
-          <div id="staffAdminAuthStatusBanner" class="text-[11px] font-bold text-slate-600">
-            Admin sign-in verifies against the configured HTTPS backend.
-          </div>
-        </div>
-
         <div id="staffUsernameWrap">
-          <label id="staffUserLabel" for="staffUserInput" class="block text-xs font-extrabold text-slate-700 mb-1">Admin Username</label>
-          <input id="staffUserInput" type="text" autocomplete="username"
-                 placeholder="Enter admin username"
-                 class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-xs sm:text-sm" />
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <label id="staffUserLabel" for="staffUserInput" class="block text-xs font-extrabold text-slate-700">Admin Username</label>
+            <span id="staffUserFixedBadge" class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-blue-50 text-[#1746A2] border border-blue-200">Fixed: admin</span>
+          </div>
+          <input id="staffUserInput" type="text" autocomplete="username" value="admin" readonly
+                 placeholder="admin"
+                 class="w-full rounded-xl border border-slate-300 bg-slate-100 text-[#1746A2] font-black px-3 py-2.5 text-xs sm:text-sm" />
         </div>
 
-        <div>
+        <div id="adminInitialSetupBox" class="hidden space-y-2.5 rounded-2xl bg-[#F3F6FA] border border-blue-200 p-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <span id="initialSetupBadgeText" class="text-[11px] font-black text-[#1746A2]">Generated Local Admin Password (SecureRandom)</span>
+            <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">16 chars</span>
+          </div>
+
+          <div class="relative flex items-center gap-1.5">
+            <input id="initialGeneratedPassInput" type="text" readonly autocomplete="off"
+                   class="flex-1 min-w-0 rounded-xl border border-blue-300 bg-white text-slate-900 font-mono font-black tracking-wide px-3 py-2.5 text-xs sm:text-sm select-all" />
+            <button id="toggleInitialGenPassEyeBtn" type="button" aria-label="Hide Password"
+                    title="Show / Hide Generated Password"
+                    class="px-2.5 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-black text-slate-700 shrink-0">🙈 Hide</button>
+            <button id="copyInitialGenPassBtn" type="button" aria-label="Copy Password"
+                    title="Copy Generated Password"
+                    class="px-3 py-2.5 rounded-xl bg-[#1746A2] text-white text-xs font-black shrink-0">📋 Copy</button>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 text-[10px] font-extrabold text-slate-700">
+            <span class="px-2 py-0.5 rounded-full bg-white border border-slate-200">A–Z Uppercase</span>
+            <span class="px-2 py-0.5 rounded-full bg-white border border-slate-200">a–z Lowercase</span>
+            <span class="px-2 py-0.5 rounded-full bg-white border border-slate-200">0–9 Numbers</span>
+            <span class="px-2 py-0.5 rounded-full bg-white border border-slate-200">!@# Special</span>
+          </div>
+
+          <label class="flex items-start gap-2 rounded-xl bg-amber-50 border border-amber-200 p-2.5 cursor-pointer text-[11px] font-bold text-amber-950">
+            <input id="confirmInitialPassSavedChk" type="checkbox" class="mt-0.5 shrink-0" />
+            <span id="confirmInitialPassSavedLbl">I confirm I have copied and saved this generated Admin password safely. It cannot be viewed again after setup.</span>
+          </label>
+
+          <div id="initialDeviceLocalNote" class="text-[10px] font-semibold text-slate-600 leading-relaxed">
+            Stored strictly on this device using a salted PBKDF2 hash protected by Android Keystore AES-256-GCM encryption. Password changes apply locally on this device only and do not sync across devices.
+          </div>
+        </div>
+
+        <div id="staffLoginPassBox">
           <label id="staffPassLabel" for="staffPassInput" class="block text-xs font-extrabold text-slate-700 mb-1">Admin Password</label>
           <div class="relative flex items-center">
             <input id="staffPassInput" type="password" required autocomplete="current-password"
@@ -776,17 +805,10 @@
           </div>
         </div>
 
-        <div id="staffPassConfirmWrap" class="hidden">
-          <label for="staffPassConfirmInput" class="block text-xs font-extrabold text-slate-700 mb-1">Confirm Admin Password</label>
-          <input id="staffPassConfirmInput" type="password" autocomplete="new-password"
-                 placeholder="Confirm password (min 8 characters)"
-                 class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-xs sm:text-sm" />
-        </div>
-
         <div id="staffLoginError" class="hidden rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold p-2.5"></div>
 
         <button id="staffLoginSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-[#1746A2] text-white text-xs sm:text-sm font-black shadow">
-          Sign In
+          Sign In as Admin
         </button>
       </form>
     </div>
@@ -803,7 +825,7 @@
       var CUSTOMER_SESSION_KEY = "ilmora_customer_session_v1";
       var CUSTOMER_CART_KEY = "ilmora_customer_cart_v1";
 
-      var DEFAULT_ADMIN_ID = "ilmora_admin";
+      var DEFAULT_ADMIN_ID = "admin";
 
       function makeCleanProductSvg(bgHex, accentHex, titleText) {
         var svg =
@@ -1922,10 +1944,18 @@
         lastUpdateResult: null,
         updateBannerDismissedInSession: false,
         adminTechSubTab: "github", // github | releases | config
-        adminAuthToken: "", // In-memory Bearer token from backend /api/admin/auth/* — never persisted
+        adminAuthToken: "", // In-memory local Admin session token — never persisted
+        adminAuthExpiresAtMs: 0,
         adminAuthStatus: null,
         adminAuthLoading: false,
         adminAuthActionLoading: false,
+        adminLoginSubMode: "login", // login | setup
+        adminInitialGeneratedPass: "",
+        adminInitialGenVisible: true,
+        adminChangePassOpen: false,
+        adminChangePassLoading: false,
+        adminChangePassFeedback: null, // { ok: boolean, message: string }
+        editingRiderPassId: null,
         adminBackendSecret: "", // In-memory session only — never persisted to localStorage or prefs
         backendStatus: null,
         backendStatusLoading: false,
@@ -2627,12 +2657,12 @@
             ui.nativeConfigCache = JSON.parse(window.IlmoraAndroidBridge.getNativeConfig());
           } catch (eCfg) {}
         }
-        return ui.nativeConfigCache || {
-          versionName: "1.4.0",
-          versionCode: 5,
+        var cfg = ui.nativeConfigCache || {
+          versionName: "1.6.0",
+          versionCode: 7,
           applicationId: "com.aistudio.ilmora.kxmpzq",
           githubOwner: "howiearn53-cyber",
-          githubRepo: "ilmora-technologies",
+          githubRepo: "ILMORA-Technology",
           githubAssetPattern: ".apk",
           backendBaseUrl: "",
           backendConfigured: false,
@@ -2644,6 +2674,7 @@
           mapsApiKeyConfigured: false,
           signingSha256: ""
         };
+        return cfg;
       }
 
       /* Real GPS & Photo Bridge Helpers */
@@ -4440,8 +4471,8 @@
         var hasUpdate = !!(upd.ok && upd.updateAvailable);
         var verifiedReady = !!upd.verifiedApkReady;
         var needsPerm = !!upd.needsUnknownSourcesPermission;
-        var latestVerName = upd.latestVersionName || cfg.versionName || "1.4.0";
-        var latestVerCode = upd.latestVersionCode || cfg.versionCode || 5;
+        var latestVerName = upd.latestVersionName || cfg.versionName || "1.6.0";
+        var latestVerCode = upd.latestVersionCode || cfg.versionCode || 7;
         var statusText = isDownloading
           ? ("Downloading Verified APK: " + progressPct + "%")
           : (isChecking
@@ -4474,14 +4505,14 @@
               '<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">' +
                 '<div>' +
                   '<div class="text-sm font-black text-[#1746A2]">ILMORA Official App Updater</div>' +
-                  '<div class="text-xs text-slate-500">HTTPS GitHub Releases • ' + esc((cfg.githubOwner || "howiearn53-cyber") + "/" + (cfg.githubRepo || "ilmora-technologies")) + "</div>" +
+                  '<div class="text-xs text-slate-500">HTTPS GitHub Releases • ' + esc((cfg.githubOwner || "howiearn53-cyber") + "/" + (cfg.githubRepo || "ILMORA-Technology")) + "</div>" +
                 "</div>" +
                 '<span class="px-3 py-1 rounded-full border text-[11px] font-black ' + statusBadgeCls + '">' + esc(statusText) + "</span>" +
               "</div>" +
               '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">' +
                 '<div class="rounded-2xl bg-[#F3F6FA] border border-slate-200 p-3.5 space-y-1">' +
                   '<div class="text-[10px] font-extrabold text-slate-500 uppercase">Installed Version</div>' +
-                  '<div class="text-base font-black text-slate-900">v' + esc(cfg.versionName || "1.4.0") + " (Build " + esc(cfg.versionCode || 5) + ")</div>" +
+                  '<div class="text-base font-black text-slate-900">v' + esc(cfg.versionName || "1.6.0") + " (Build " + esc(cfg.versionCode || 7) + ")</div>" +
                   '<div class="text-[11px] font-mono text-slate-500">' + esc(cfg.applicationId || "com.aistudio.ilmora.kxmpzq") + "</div>" +
                 "</div>" +
                 '<div class="rounded-2xl bg-[#F3F6FA] border border-slate-200 p-3.5 space-y-1">' +
@@ -4526,8 +4557,18 @@
          7. ADMIN AUTH GUARD, AUDIT LOG, LAYOUT PREFS, NOTIFS, SEARCH & BI METRICS
          ======================================================================= */
       function requireAdminAuth() {
-        if (!ui.staffSession || ui.staffSession.role !== "admin") {
-          showToast("Admin authorization required.");
+        if (!ui.staffSession || ui.staffSession.role !== "admin" ||
+            String(ui.staffSession.username || "").trim().toLowerCase() !== DEFAULT_ADMIN_ID ||
+            !ui.adminAuthToken) {
+          showToast(ui.lang === "ur" ? "ایڈمن تصدیق درکار ہے۔" : "Admin authorization required.");
+          return false;
+        }
+        if (ui.adminAuthExpiresAtMs && Date.now() >= ui.adminAuthExpiresAtMs) {
+          ui.staffSession = null;
+          ui.adminAuthToken = "";
+          ui.adminAuthExpiresAtMs = 0;
+          ui.adminBackendSecret = "";
+          showToast(ui.lang === "ur" ? "ایڈمن سیشن ختم ہو گیا، دوبارہ لاگ ان کریں۔" : "Admin session expired. Please sign in again.");
           return false;
         }
         return true;
@@ -6006,14 +6047,14 @@
         if (techHay.indexOf(q) !== -1) {
           results.push({
             group: "Technology",
-            title: "GitHub Control Center (" + (cfg.githubOwner || "howiearn53-cyber") + "/" + (cfg.githubRepo || "ilmora-technologies") + ")",
+            title: "GitHub Control Center (" + (cfg.githubOwner || "howiearn53-cyber") + "/" + (cfg.githubRepo || "ILMORA-Technology") + ")",
             sub: "Branches, Commits, Tags, Actions, File Explorer & Controlled Edits",
             tab: "technology",
             meta: "tech:github"
           });
           results.push({
             group: "Technology",
-            title: "App Update Management & APK Releases (v" + (cfg.versionName || "1.4.0") + ")",
+            title: "App Update Management & APK Releases (v" + (cfg.versionName || "1.6.0") + ")",
             sub: "Select APK, Verify Compatibility/SHA-256 & Publish GitHub Release",
             tab: "technology",
             meta: "tech:releases"
@@ -6756,10 +6797,22 @@
                 '<h3 class="text-sm font-black text-slate-900 mb-3">Active Riders (Makli Zone)</h3>' +
                 '<div class="space-y-2 text-xs">' +
                   store.riders.map(function (rd) {
+                    var isEditingPass = ui.editingRiderPassId === rd.id;
                     return (
-                      '<div class="flex items-center justify-between border border-slate-200 rounded-xl p-3">' +
-                        '<div><div class="font-black text-slate-900">' + esc(rd.fullName) + '</div><div class="text-slate-500">Username: <code>' + esc(rd.username) + "</code> • Passcode: <code>" + esc(rd.passcode) + "</code></div></div>" +
-                        '<button type="button" data-del-rider="' + rd.id + '" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold">Remove</button>' +
+                      '<div class="border border-slate-200 rounded-xl p-3 space-y-2">' +
+                        '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                          '<div><div class="font-black text-slate-900">' + esc(rd.fullName) + '</div><div class="text-slate-500">Username: <code>' + esc(rd.username) + "</code> • Passcode: <code>" + esc(rd.passcode) + "</code></div></div>" +
+                          '<div class="flex items-center gap-1.5">' +
+                            '<button type="button" data-edit-rider-pass="' + rd.id + '" class="px-2.5 py-1 rounded-lg bg-blue-50 text-[#1746A2] font-bold">' + (isEditingPass ? "Cancel" : "Change Passcode") + "</button>" +
+                            '<button type="button" data-del-rider="' + rd.id + '" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold">Remove</button>' +
+                          "</div>" +
+                        "</div>" +
+                        (isEditingPass
+                          ? '<form data-rider-pass-form="' + rd.id + '" class="flex flex-wrap items-center gap-2 pt-1.5 border-t border-slate-100">' +
+                              '<input id="riderPassUpdateInp_' + rd.id + '" type="text" required minlength="4" placeholder="New rider passcode (separate from Admin)" class="flex-1 min-w-[160px] rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs" />' +
+                              '<button type="submit" class="px-3 py-1.5 rounded-xl bg-[#1746A2] text-white text-xs font-black">Save Passcode</button>' +
+                            "</form>"
+                          : "") +
                       "</div>"
                     );
                   }).join("") +
@@ -7760,49 +7813,253 @@
         return /(^\.git(\/|$)|\.jks$|\.keystore$|debug\.keystore|local\.properties$|(^|\/)\.env($|\.)|google-services\.json$|signingConfigs)/i.test(clean);
       }
 
+      function ghPublicHeaders() {
+        return {
+          "Accept": "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28"
+        };
+      }
+
+      function fetchGitHubPublicSnapshotWeb(owner, repo) {
+        var base = "https://api.github.com/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo);
+        return fetch(base, { headers: ghPublicHeaders() })
+          .then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (obj) {
+              if (!r.ok) {
+                var msg = r.status === 404
+                  ? "GitHub repository '" + owner + "/" + repo + "' was not found or is currently private (HTTP 404). Make sure https://github.com/" + owner + "/" + repo + " exists and is Public."
+                  : ((obj && obj.message) || ("Unable to reach GitHub repository " + owner + "/" + repo + " (HTTP " + r.status + ")."));
+                return { ok: false, status: r.status, message: msg };
+              }
+              return Promise.all([
+                fetch(base + "/branches?per_page=30", { headers: ghPublicHeaders() }).then(function (x) { return x.ok ? x.json() : []; }).catch(function () { return []; }),
+                fetch(base + "/commits?per_page=20", { headers: ghPublicHeaders() }).then(function (x) { return x.ok ? x.json() : []; }).catch(function () { return []; }),
+                fetch(base + "/tags?per_page=30", { headers: ghPublicHeaders() }).then(function (x) { return x.ok ? x.json() : []; }).catch(function () { return []; }),
+                fetch(base + "/releases?per_page=20", { headers: ghPublicHeaders() }).then(function (x) { return x.ok ? x.json() : []; }).catch(function () { return []; }),
+                fetch(base + "/actions/workflows", { headers: ghPublicHeaders() }).then(function (x) { return x.ok ? x.json() : null; }).catch(function () { return null; }),
+                fetch(base + "/actions/runs?per_page=15", { headers: ghPublicHeaders() }).then(function (x) { return x.ok ? x.json() : null; }).catch(function () { return null; })
+              ]).then(function (parts) {
+                var branchesArr = Array.isArray(parts[0]) ? parts[0] : [];
+                var commitsArr = Array.isArray(parts[1]) ? parts[1] : [];
+                var tagsArr = Array.isArray(parts[2]) ? parts[2] : [];
+                var releasesArr = Array.isArray(parts[3]) ? parts[3] : [];
+                var workflowsObj = parts[4];
+                var runsObj = parts[5];
+                var defBranch = obj.default_branch || "main";
+
+                var releasesParsed = releasesArr.map(function (rel) {
+                  var assets = Array.isArray(rel.assets) ? rel.assets : [];
+                  var apkAsset = assets.filter(function (a) { return String(a.name || "").toLowerCase().slice(-4) === ".apk"; })[0] || null;
+                  var bodyTxt = String(rel.body || "");
+                  var vcMatch = bodyTxt.match(/versionCode:\s*(\d+)/i);
+                  var vnMatch = bodyTxt.match(/versionName:\s*([^\s\r\n]+)/i);
+                  var shaMatch = bodyTxt.match(/apkSha256:\s*([a-f0-9]{64})/i);
+                  var rawDigest = apkAsset && apkAsset.digest ? String(apkAsset.digest).replace(/^sha256:/i, "") : "";
+                  return {
+                    id: rel.id || 0,
+                    tagName: rel.tag_name || "",
+                    name: rel.name || "",
+                    htmlUrl: rel.html_url || "",
+                    publishedAt: rel.published_at || "",
+                    prerelease: !!rel.prerelease,
+                    draft: !!rel.draft,
+                    versionName: (vnMatch && vnMatch[1]) || String(rel.tag_name || "").replace(/^v/i, ""),
+                    versionCode: vcMatch ? Number(vcMatch[1]) : 0,
+                    releaseNotes: bodyTxt,
+                    importance: "optional",
+                    apkDownloadUrl: (apkAsset && apkAsset.browser_download_url) || "",
+                    apkSizeBytes: (apkAsset && apkAsset.size) || 0,
+                    apkSha256: (shaMatch && shaMatch[1]) || rawDigest || "",
+                    apkFileName: (apkAsset && apkAsset.name) || "",
+                    downloadCount: (apkAsset && apkAsset.download_count) || 0
+                  };
+                });
+
+                var compactCommits = commitsArr.map(function (c) {
+                  var cm = c.commit || {};
+                  var auth = cm.author || {};
+                  var sha = String(c.sha || "");
+                  return {
+                    sha: sha,
+                    shortSha: sha.slice(0, 7),
+                    message: cm.message || "",
+                    author: auth.name || "Unknown",
+                    date: auth.date || "",
+                    htmlUrl: c.html_url || ""
+                  };
+                });
+
+                var compactBranches = branchesArr.map(function (b) {
+                  return {
+                    name: b.name || "",
+                    isDefault: b.name === defBranch,
+                    protected: !!b.protected,
+                    commitSha: (b.commit && b.commit.sha) || ""
+                  };
+                });
+
+                var compactTags = tagsArr.map(function (t) {
+                  return {
+                    name: t.name || "",
+                    commitSha: (t.commit && t.commit.sha) || ""
+                  };
+                });
+
+                var compactRuns = (runsObj && Array.isArray(runsObj.workflow_runs) ? runsObj.workflow_runs : []).map(function (r) {
+                  return {
+                    id: r.id || 0,
+                    name: r.name || "",
+                    status: r.status || "",
+                    conclusion: r.conclusion || "",
+                    branch: r.head_branch || "",
+                    event: r.event || "",
+                    headSha: String(r.head_sha || "").slice(0, 7),
+                    createdAt: r.created_at || "",
+                    htmlUrl: r.html_url || ""
+                  };
+                });
+
+                return {
+                  ok: true,
+                  syncedAt: new Date().toISOString(),
+                  repo: {
+                    owner: owner,
+                    name: repo,
+                    fullName: obj.full_name || (owner + "/" + repo),
+                    htmlUrl: obj.html_url || ("https://github.com/" + owner + "/" + repo),
+                    visibility: obj.visibility || (obj.private ? "private" : "public"),
+                    defaultBranch: defBranch,
+                    openIssues: obj.open_issues_count || 0,
+                    stars: obj.stargazers_count || 0,
+                    pushedAt: obj.pushed_at || "",
+                    updatedAt: obj.updated_at || ""
+                  },
+                  latestCommit: compactCommits.length ? compactCommits[0] : null,
+                  latestRelease: releasesParsed.length ? releasesParsed[0] : null,
+                  branches: compactBranches,
+                  commits: compactCommits,
+                  tags: compactTags,
+                  releases: releasesParsed,
+                  workflows: (workflowsObj && Array.isArray(workflowsObj.workflows)) ? workflowsObj.workflows : [],
+                  workflowRuns: compactRuns
+                };
+              });
+            });
+          });
+      }
+
       function triggerGitHubControlCenterSync(forceRefresh) {
         if (!ui.staffSession || ui.staffSession.role !== "admin") return;
         var cfg = getNativeConfigSafe();
         var owner = (cfg.githubOwner || "howiearn53-cyber").trim();
-        var repo = (cfg.githubRepo || "ilmora-technologies").trim();
-        if (!window.IlmoraAndroidBridge || typeof window.IlmoraAndroidBridge.fetchGitHubControlCenter !== "function") {
-          ui.ghError = "GitHub native bridge is only active inside the ILMORA Android app.";
-          renderAll();
-          return;
-        }
+        var repo = (cfg.githubRepo || "ILMORA-Technology").trim();
         if (ui.ghLoading && !forceRefresh) return;
         ui.ghLoading = true;
         ui.ghError = "";
         renderAll();
-        window.IlmoraAndroidBridge.fetchGitHubControlCenter(owner, repo);
-        if (cfg.backendBaseUrl && typeof window.IlmoraAndroidBridge.checkBackendStatus === "function") {
-          ui.backendStatusLoading = true;
-          window.IlmoraAndroidBridge.checkBackendStatus(cfg.backendBaseUrl || "", ui.adminBackendSecret || "");
+        if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.fetchGitHubControlCenter === "function") {
+          window.IlmoraAndroidBridge.fetchGitHubControlCenter(owner, repo);
+          if (cfg.backendBaseUrl && typeof window.IlmoraAndroidBridge.checkBackendStatus === "function") {
+            ui.backendStatusLoading = true;
+            window.IlmoraAndroidBridge.checkBackendStatus(cfg.backendBaseUrl || "", ui.adminBackendSecret || "");
+          }
+          return;
         }
+        fetchGitHubPublicSnapshotWeb(owner, repo)
+          .then(function (snapObj) { window.__ilmoraOnGitHubSnapshot(snapObj); })
+          .catch(function (err) {
+            window.__ilmoraOnGitHubSnapshot({ ok: false, message: (err && err.message) || "Failed to sync GitHub repository." });
+          });
       }
 
       function triggerBackendStatusCheck() {
         if (!ui.staffSession || ui.staffSession.role !== "admin") return;
         var cfg = getNativeConfigSafe();
-        if (!window.IlmoraAndroidBridge || typeof window.IlmoraAndroidBridge.checkBackendStatus !== "function") return;
+        if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.checkBackendStatus === "function") {
+          ui.backendStatusLoading = true;
+          renderAll();
+          window.IlmoraAndroidBridge.checkBackendStatus(cfg.backendBaseUrl || "", ui.adminBackendSecret || "");
+          return;
+        }
+        var bUrl = String(cfg.backendBaseUrl || "").trim().replace(/\/+$/, "");
+        if (!bUrl || bUrl.toLowerCase().indexOf("https://") !== 0) return;
         ui.backendStatusLoading = true;
         renderAll();
-        window.IlmoraAndroidBridge.checkBackendStatus(cfg.backendBaseUrl || "", ui.adminBackendSecret || "");
+        fetch(bUrl + "/health", { headers: { "Accept": "application/json" } })
+          .then(function (r) { return r.json(); })
+          .then(function (h) {
+            if (!ui.adminBackendSecret) {
+              window.__ilmoraOnBackendStatus({ ok: true, configured: true, authenticated: false, health: h, message: "Backend reachable. Enter Admin Backend Secret to unlock authenticated write operations." });
+              return null;
+            }
+            return fetch(bUrl + "/api/github/status", { headers: { "X-Ilmora-Admin-Secret": ui.adminBackendSecret } })
+              .then(function (r2) { return r2.json().then(function (j) { return Object.assign({}, j, { configured: true, authenticated: r2.ok, health: h }); }); });
+          })
+          .then(function (res) { if (res) window.__ilmoraOnBackendStatus(res); })
+          .catch(function (err) {
+            window.__ilmoraOnBackendStatus({ ok: false, configured: true, authenticated: false, message: (err && err.message) || "Failed to connect to Secure Backend." });
+          });
       }
 
       function triggerGitHubContentsFetch(path, branch) {
         if (!ui.staffSession || ui.staffSession.role !== "admin") return;
         var cfg = getNativeConfigSafe();
         var owner = (cfg.githubOwner || "howiearn53-cyber").trim();
-        var repo = (cfg.githubRepo || "ilmora-technologies").trim();
-        if (!window.IlmoraAndroidBridge || typeof window.IlmoraAndroidBridge.fetchGitHubContents !== "function") return;
-        ui.ghExplorerPath = path || "";
+        var repo = (cfg.githubRepo || "ILMORA-Technology").trim();
+        var cleanPath = String(path || "").trim().replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+        var targetBranch = branch || ui.ghSelectedBranch || "";
+        ui.ghExplorerPath = cleanPath;
         ui.ghExplorerLoading = true;
         ui.ghEditingFile = false;
         ui.ghCreateFileOpen = false;
         ui.ghConfirmCommitOpen = false;
         renderAll();
-        window.IlmoraAndroidBridge.fetchGitHubContents(owner, repo, path || "", branch || ui.ghSelectedBranch || "");
+        if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.fetchGitHubContents === "function") {
+          window.IlmoraAndroidBridge.fetchGitHubContents(owner, repo, cleanPath, targetBranch);
+          return;
+        }
+        var encPath = cleanPath ? cleanPath.split("/").map(encodeURIComponent).join("/") : "";
+        var refParam = targetBranch ? ("?ref=" + encodeURIComponent(targetBranch)) : "";
+        var url = "https://api.github.com/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/contents" + (encPath ? "/" + encPath : "") + refParam;
+        fetch(url, { headers: ghPublicHeaders() })
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, data: j }; }); })
+          .then(function (res) {
+            if (!res.ok) {
+              window.__ilmoraOnGitHubContents({ ok: false, status: res.status, message: (res.data && res.data.message) || ("GitHub contents API returned HTTP " + res.status) });
+              return;
+            }
+            if (Array.isArray(res.data)) {
+              window.__ilmoraOnGitHubContents({
+                ok: true,
+                kind: "dir",
+                path: cleanPath,
+                entries: res.data.map(function (it) {
+                  return { name: it.name, path: it.path, type: it.type, size: it.size || 0, sha: it.sha || "", protected: isProtectedRepoPathJs(it.path) };
+                })
+              });
+              return;
+            }
+            var contentTxt = "";
+            if (res.data.encoding === "base64" && res.data.content) {
+              try { contentTxt = decodeURIComponent(escape(atob(String(res.data.content).replace(/\s+/g, "")))); } catch (e) {}
+            }
+            window.__ilmoraOnGitHubContents({
+              ok: true,
+              kind: "file",
+              path: res.data.path || cleanPath,
+              name: res.data.name || "",
+              sha: res.data.sha || "",
+              size: res.data.size || 0,
+              htmlUrl: res.data.html_url || "",
+              protected: isProtectedRepoPathJs(res.data.path || cleanPath),
+              tooLargeToEdit: (res.data.size || 0) > 260000,
+              contentText: contentTxt,
+              history: []
+            });
+          })
+          .catch(function (err) {
+            window.__ilmoraOnGitHubContents({ ok: false, message: (err && err.message) || "Failed to load repository path." });
+          });
       }
 
       function renderInAppUpdateBanner() {
@@ -7818,7 +8075,7 @@
               '<div class="flex flex-wrap items-center gap-2">' +
                 '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wide ' + badgeCls + '">' + badgeText + "</span>" +
                 '<span class="text-xs font-black text-[#1746A2]">' + esc(upd.releaseTitle || ("ILMORA v" + (upd.latestVersionName || ""))) + "</span>" +
-                '<span class="text-[11px] font-bold text-slate-500">v' + esc(upd.currentVersionName || "1.4.0") + " → v" + esc(upd.latestVersionName || "") + " (Build " + esc(upd.latestVersionCode) + ")" + esc(sizeStr) + "</span>" +
+                '<span class="text-[11px] font-bold text-slate-500">v' + esc(upd.currentVersionName || "1.6.0") + " → v" + esc(upd.latestVersionName || "") + " (Build " + esc(upd.latestVersionCode) + ")" + esc(sizeStr) + "</span>" +
               "</div>" +
               (upd.releaseNotes ? '<p class="text-xs text-slate-600 line-clamp-2">' + esc(upd.releaseNotes) + "</p>" : "") +
             "</div>" +
@@ -7835,7 +8092,7 @@
         var nativeCfg = getNativeConfigSafe();
         var subTab = ui.adminTechSubTab || "github";
         var owner = nativeCfg.githubOwner || "howiearn53-cyber";
-        var repo = nativeCfg.githubRepo || "ilmora-technologies";
+        var repo = nativeCfg.githubRepo || "ILMORA-Technology";
         var repoFull = owner + "/" + repo;
         var repoUrl = "https://github.com/" + repoFull;
         var snap = ui.ghSnapshot;
@@ -7904,7 +8161,7 @@
                 '<div class="rounded-xl bg-[#F3F6FA] border border-slate-200 p-3"><div class="text-[10px] font-extrabold text-slate-500 uppercase">Default Branch &amp; Sync</div><div class="text-sm font-black text-[#1746A2] mt-1">' + esc((snap && snap.repo && snap.repo.defaultBranch) || "main") + '</div><div class="text-[11px] text-slate-500 mt-0.5">Last Sync: ' + esc(snap && snap.syncedAt ? snap.syncedAt.slice(0, 19).replace("T", " ") : "Not synced yet") + "</div></div>" +
                 '<div class="rounded-xl bg-[#F3F6FA] border border-slate-200 p-3"><div class="text-[10px] font-extrabold text-slate-500 uppercase">Latest Commit</div><div class="text-xs font-black text-slate-900 mt-1 font-mono">' + esc(latestCommit ? latestCommit.shortSha : "—") + '</div><div class="text-[11px] text-slate-600 truncate">' + esc(latestCommit ? latestCommit.message.split("\n")[0] : "Tap Sync GitHub") + "</div></div>" +
                 '<div class="rounded-xl bg-[#F3F6FA] border border-slate-200 p-3"><div class="text-[10px] font-extrabold text-slate-500 uppercase">Latest Published Release</div><div class="text-xs font-black text-slate-900 mt-1">' + esc(latestRel ? (latestRel.tagName || latestRel.name) : "No Release Yet") + '</div><div class="text-[11px] text-slate-600">' + esc(latestRel && latestRel.publishedAt ? latestRel.publishedAt.slice(0, 10) : "GitHub Releases") + "</div></div>" +
-                '<div class="rounded-xl bg-[#F3F6FA] border border-slate-200 p-3"><div class="text-[10px] font-extrabold text-slate-500 uppercase">Published APK vs Installed</div><div class="text-xs font-black text-[#1746A2] mt-1">' + esc(latestRel && latestRel.versionName ? ("v" + latestRel.versionName + " (Build " + latestRel.versionCode + ")") : "No APK Asset") + '</div><div class="text-[11px] text-slate-600">Installed: v' + esc(nativeCfg.versionName || "1.4.0") + " (" + esc(nativeCfg.versionCode || 5) + ")</div></div>" +
+                '<div class="rounded-xl bg-[#F3F6FA] border border-slate-200 p-3"><div class="text-[10px] font-extrabold text-slate-500 uppercase">Published APK vs Installed</div><div class="text-xs font-black text-[#1746A2] mt-1">' + esc(latestRel && latestRel.versionName ? ("v" + latestRel.versionName + " (Build " + latestRel.versionCode + ")") : "No APK Asset") + '</div><div class="text-[11px] text-slate-600">Installed: v' + esc(nativeCfg.versionName || "1.6.0") + " (" + esc(nativeCfg.versionCode || 7) + ")</div></div>" +
               "</div>" +
             "</div>";
 
@@ -8100,7 +8357,7 @@
             '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">' +
               '<div class="bg-white rounded-2xl border border-slate-200 p-4">' +
                 '<div class="text-[10px] font-extrabold text-slate-500 uppercase">Installed Build Identity</div>' +
-                '<div class="text-base font-black text-[#1746A2] mt-1">v' + esc(nativeCfg.versionName || "1.4.0") + " (Code " + esc(nativeCfg.versionCode || 5) + ")</div>" +
+                '<div class="text-base font-black text-[#1746A2] mt-1">v' + esc(nativeCfg.versionName || "1.6.0") + " (Code " + esc(nativeCfg.versionCode || 7) + ")</div>" +
                 '<div class="text-[10px] font-mono text-slate-600 mt-1 break-all">Pkg: ' + esc(nativeCfg.applicationId || "com.aistudio.ilmora.kxmpzq") + "</div>" +
                 (nativeCfg.signingSha256 ? '<div class="text-[10px] font-mono text-emerald-700 mt-1 truncate">Sign: ' + esc(nativeCfg.signingSha256) + "</div>" : "") +
               "</div>" +
@@ -8212,11 +8469,11 @@
               '<form id="adminNativeConfigForm" class="space-y-2.5">' +
                 '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">' +
                   '<div><label class="block text-[11px] font-bold mb-1">GitHub Repo Owner</label><input id="cfgGithubOwnerInp" type="text" value="' + esc(nativeCfg.githubOwner || "howiearn53-cyber") + '" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
-                  '<div><label class="block text-[11px] font-bold mb-1">GitHub Repo Name</label><input id="cfgGithubRepoInp" type="text" value="' + esc(nativeCfg.githubRepo || "ilmora-technologies") + '" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
+                  '<div><label class="block text-[11px] font-bold mb-1">GitHub Repo Name</label><input id="cfgGithubRepoInp" type="text" value="' + esc(nativeCfg.githubRepo || "ILMORA-Technology") + '" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
                   '<div><label class="block text-[11px] font-bold mb-1">Release APK Asset Match</label><input id="cfgGithubAssetInp" type="text" value="' + esc(nativeCfg.githubAssetPattern || ".apk") + '" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
                 "</div>" +
-                '<div><label class="block text-[11px] font-bold mb-1">HTTPS Secure Backend API Base URL (Required for GitHub Writes &amp; APK Release Publishing)</label><input id="cfgBackendUrlInp" type="url" value="' + esc(nativeCfg.backendBaseUrl || "") + '" placeholder="https://ilmora-backend.example.com" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
-                '<div><label class="block text-[11px] font-bold mb-1">Custom HTTPS Version Manifest URL (.json, Optional Fallback)</label><input id="cfgManifestUrlInp" type="url" value="' + esc(nativeCfg.updateManifestUrl || "") + '" placeholder="https://github.com/howiearn53-cyber/ilmora-technologies/releases/latest/download/version.json" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
+                '<div><label class="block text-[11px] font-bold mb-1">HTTPS Secure Backend API Base URL (Auto-configured via BuildConfig if bundled; optional override)</label><input id="cfgBackendUrlInp" type="url" value="' + esc(nativeCfg.backendBaseUrl || "") + '" placeholder="https://ilmora-backend.example.com" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
+                '<div><label class="block text-[11px] font-bold mb-1">Custom HTTPS Version Manifest URL (.json, Optional Fallback)</label><input id="cfgManifestUrlInp" type="url" value="' + esc(nativeCfg.updateManifestUrl || "") + '" placeholder="https://github.com/howiearn53-cyber/ILMORA-Technology/releases/latest/download/version.json" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
                 '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
                   '<div><label class="block text-[11px] font-bold mb-1">HTTPS Customer Recovery OTP Webhook URL</label><input id="cfgOtpUrlInp" type="url" value="' + esc(nativeCfg.otpWebhookUrl || "") + '" placeholder="https://api.ilmoratech.example/otp" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
                   '<div><label class="block text-[11px] font-bold mb-1">Remind Me Later Cooldown (Hours)</label><input id="cfgRemindHoursInp" type="number" min="1" max="720" value="' + esc(nativeCfg.remindLaterHours || 24) + '" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
@@ -8306,26 +8563,67 @@
               "</form>" +
             "</div>" +
             '<div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">' +
-              '<div class="flex items-center justify-between gap-2"><h4 class="text-sm font-black text-[#1746A2]">💾 Data Backup, Restore &amp; Layout</h4><span class="text-[11px] font-extrabold bg-[#F3F6FA] text-[#1746A2] px-2.5 py-1 rounded-full border border-slate-200">v' + esc(nativeCfg.versionName || "1.4.0") + "</span></div>" +
+              '<div class="flex items-center justify-between gap-2"><h4 class="text-sm font-black text-[#1746A2]">💾 Data Backup, Restore &amp; Layout</h4><span class="text-[11px] font-extrabold bg-[#F3F6FA] text-[#1746A2] px-2.5 py-1 rounded-full border border-slate-200">v' + esc(nativeCfg.versionName || "1.6.0") + "</span></div>" +
               '<p class="text-xs text-slate-500">Export all orders, customers, products, financial records, and audit logs before upgrades.</p>' +
               '<div class="flex flex-wrap items-center gap-2">' +
                 '<button id="exportBackupJsonBtn" type="button" class="px-4 py-2 rounded-xl bg-[#1746A2] text-white text-xs font-black">💾 Download Full Backup (.json)</button>' +
                 '<label class="px-4 py-2 rounded-xl bg-[#FF8A24] text-white text-xs font-black cursor-pointer inline-flex items-center gap-1.5"><span>📂 Restore Backup (.json)</span><input id="restoreBackupInput" type="file" accept=".json,application/json" class="hidden" /></label>' +
               "</div>" +
               '<div class="border-t border-slate-100 pt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">' +
-                '<span class="text-slate-600 font-bold">Role Guard: <code>requireAdminAuth()</code> • Backend Bearer Session Active for ' + esc(ui.staffSession.username) + "</span>" +
+                '<span class="text-slate-600 font-bold">Role Guard: <code>requireAdminAuth()</code> • Local Android Keystore Session Active for <code>' + esc(ui.staffSession.username) + "</code></span>" +
                 '<button id="resetAdminLayoutBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-bold border border-slate-200">Reset Overview Layout</button>' +
               "</div>" +
             "</div>" +
           "</div>" +
-          '<div class="bg-white rounded-2xl border border-slate-200 p-4 mb-4 space-y-2.5 no-print">' +
-            '<h4 class="text-sm font-black text-[#1746A2]">🔐 Admin Account Security</h4>' +
-            '<p class="text-xs text-slate-500">Admin credentials are verified exclusively on the HTTPS backend using salted <code>scrypt</code> hashes and short-lived Bearer tokens.</p>' +
-            '<form id="adminChangePassForm" class="grid grid-cols-1 sm:grid-cols-3 gap-2">' +
-              '<input id="admCurPassInp" type="password" required placeholder="Current Password" class="rounded-xl px-3 py-2 text-xs" />' +
-              '<input id="admNewPassInp" type="password" required minlength="8" placeholder="New Password (min 8 chars)" class="rounded-xl px-3 py-2 text-xs" />' +
-              '<button type="submit" class="px-4 py-2 rounded-xl bg-[#1746A2] text-white text-xs font-black">Update Admin Password</button>' +
-            "</form>" +
+          '<div class="bg-white rounded-2xl border border-slate-200 p-4 mb-4 space-y-3 no-print">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+              '<div>' +
+                '<h4 class="text-sm font-black text-[#1746A2]">🔐 ' + (ui.lang === "ur" ? "ایڈمن سیٹنگز ← سیکیورٹی ← ایڈمن پاس ورڈ تبدیل کریں" : "Admin Settings → Security → Change Admin Password") + "</h4>" +
+                '<p class="text-xs text-slate-500">' + (ui.lang === "ur" ? "ایڈمن صارف نام ہمیشہ admin رہے گا۔ پاس ورڈ Android Keystore میں سالٹڈ ہیش کے طور پر محفوظ ہوتا ہے اور تبدیلی پر پرانا پاس ورڈ و سیشن فوراً منسوخ ہو جاتے ہیں۔" : "Fixed username <strong>admin</strong>. Protected locally with a salted PBKDF2 hash in Android Keystore. Changing your password immediately invalidates the old password and older sessions without affecting Rider accounts.") + "</p>" +
+                '<p class="text-[11px] font-bold text-amber-800 mt-1">' + (ui.lang === "ur" ? "مقامی ڈیوائس نوٹ: ایڈمن پاس ورڈ صرف اسی ڈیوائس پر محفوظ رہتا ہے اور دیگر ڈیوائسز پر خودکار سنک نہیں ہوتا۔" : "Device-Local Limitation: Admin authentication and password changes apply strictly to this device and do not automatically sync across multiple devices.") + "</p>" +
+              "</div>" +
+              '<button id="toggleAdminChangePassBtn" type="button" class="px-4 py-2 rounded-xl ' + (ui.adminChangePassOpen ? "bg-slate-100 text-slate-800 border border-slate-200" : "bg-[#1746A2] text-white") + ' text-xs font-black shrink-0">' +
+                (ui.adminChangePassOpen ? (ui.lang === "ur" ? "فارم بند کریں" : "Close Form") : (ui.lang === "ur" ? "پاس ورڈ تبدیل کریں" : "Change Password")) +
+              "</button>" +
+            "</div>" +
+            (ui.adminChangePassFeedback
+              ? '<div id="adminChangePassFeedback" class="rounded-xl p-3 text-xs font-bold ' + (ui.adminChangePassFeedback.ok ? "bg-emerald-50 border border-emerald-200 text-emerald-800" : "bg-rose-50 border border-rose-200 text-rose-700") + '">' + esc(ui.adminChangePassFeedback.message) + "</div>"
+              : "") +
+            (ui.adminChangePassOpen
+              ? '<form id="adminChangePassForm" class="rounded-2xl bg-[#F3F6FA] border border-slate-200 p-3.5 space-y-3">' +
+                  '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">' +
+                    '<div>' +
+                      '<label for="admCurPassInp" class="block text-[11px] font-bold text-slate-700 mb-1">' + (ui.lang === "ur" ? "موجودہ پاس ورڈ *" : "Current Password *") + "</label>" +
+                      '<div class="relative flex items-center">' +
+                        '<input id="admCurPassInp" type="password" required autocomplete="current-password" placeholder="' + (ui.lang === "ur" ? "موجودہ پاس ورڈ درج کریں" : "Current Password") + '" class="w-full rounded-xl border border-slate-300 bg-white ps-3 pe-10 py-2 text-xs" />' +
+                        '<button type="button" data-toggle-pass-target="admCurPassInp" aria-label="Show Current Password" class="absolute end-2 p-1 text-sm text-slate-600">👁️</button>' +
+                      "</div>" +
+                    "</div>" +
+                    '<div>' +
+                      '<div class="flex items-center justify-between gap-1 mb-1">' +
+                        '<label for="admNewPassInp" class="block text-[11px] font-bold text-slate-700">' + (ui.lang === "ur" ? "نیا پاس ورڈ *" : "New Password *") + "</label>" +
+                        '<button id="admGenerateStrongPassBtn" type="button" class="text-[10px] font-black text-[#1746A2] underline">' + (ui.lang === "ur" ? "مضبوط بنائیں" : "Generate Strong") + "</button>" +
+                      "</div>" +
+                      '<div class="relative flex items-center">' +
+                        '<input id="admNewPassInp" type="password" required minlength="8" autocomplete="new-password" placeholder="' + (ui.lang === "ur" ? "کم از کم 8 حروف (A-Z, a-z, 0-9, !@#)" : "Min 8 chars: A-Z, a-z, 0-9, !@#") + '" class="w-full rounded-xl border border-slate-300 bg-white ps-3 pe-10 py-2 text-xs" />' +
+                        '<button type="button" data-toggle-pass-target="admNewPassInp" aria-label="Show New Password" class="absolute end-2 p-1 text-sm text-slate-600">👁️</button>' +
+                      "</div>" +
+                      '<div class="mt-1 space-y-0.5"><div class="w-full h-1 rounded-full bg-white overflow-hidden"><div id="admChangePassStrengthBar" class="h-full bg-rose-500 transition-all duration-200" style="width:0%"></div></div><div id="admChangePassStrengthText" class="text-[10px] font-bold text-slate-600">' + (ui.lang === "ur" ? "کم از کم 8 حروف مع بڑے/چھوٹے حروف، عدد اور علامت" : "Min 8 chars with uppercase, lowercase, number &amp; special char") + "</div></div>" +
+                    "</div>" +
+                    '<div>' +
+                      '<label for="admConfirmNewPassInp" class="block text-[11px] font-bold text-slate-700 mb-1">' + (ui.lang === "ur" ? "نئے پاس ورڈ کی تصدیق *" : "Confirm New Password *") + "</label>" +
+                      '<div class="relative flex items-center">' +
+                        '<input id="admConfirmNewPassInp" type="password" required minlength="8" autocomplete="new-password" placeholder="' + (ui.lang === "ur" ? "نیا پاس ورڈ دوبارہ لکھیں" : "Confirm New Password") + '" class="w-full rounded-xl border border-slate-300 bg-white ps-3 pe-10 py-2 text-xs" />' +
+                        '<button type="button" data-toggle-pass-target="admConfirmNewPassInp" aria-label="Show Confirm New Password" class="absolute end-2 p-1 text-sm text-slate-600">👁️</button>' +
+                      "</div>" +
+                    "</div>" +
+                  "</div>" +
+                  '<div class="flex flex-wrap items-center gap-2">' +
+                    '<button id="admSavePassBtn" type="submit" ' + (ui.adminChangePassLoading ? "disabled " : "") + 'class="px-4 py-2 rounded-xl bg-[#1746A2] text-white text-xs font-black">' + (ui.adminChangePassLoading ? (ui.lang === "ur" ? "محفوظ ہو رہا ہے..." : "Saving Changes...") : (ui.lang === "ur" ? "تبدیلیاں محفوظ کریں" : "Save Changes")) + "</button>" +
+                    '<button id="admCancelChangePassBtn" type="button" class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold">' + (ui.lang === "ur" ? "منسوخ کریں" : "Cancel") + "</button>" +
+                  "</div>" +
+                "</form>"
+              : "") +
           "</div>" +
           '<div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">' +
             '<div class="flex flex-wrap items-center justify-between gap-2">' +
@@ -8358,6 +8656,7 @@
       }
 
       function renderAdminView() {
+        if (!requireAdminAuth()) return renderCustomerStorefront();
         // Normalize legacy tab keys safely
         if (ui.adminTab === "dashboard") ui.adminTab = "overview";
         else if (ui.adminTab === "livemap") { ui.adminTab = "riders"; ui.adminRidersSubTab = "livemap"; }
@@ -8997,7 +9296,7 @@
         var payload = {
           app: "ILMORA HOME DELIVERY SERVICE",
           company: "ILMORA TECHNOLOGIES",
-          version: "1.4.0",
+          version: "1.6.0",
           storageKey: STORAGE_KEY,
           exportedAt: new Date().toISOString(),
           data: store
@@ -9048,6 +9347,16 @@
         renderChrome();
         var main = document.getElementById("mainWorkspace");
         var bannerHtml = renderInAppUpdateBanner();
+        if (ui.staffSession) {
+          if (ui.staffSession.role === "admin") {
+            if (!requireAdminAuth()) {
+              ui.staffSession = null;
+              ui.adminAuthToken = "";
+              ui.adminAuthExpiresAtMs = 0;
+              ui.adminBackendSecret = "";
+            }
+          }
+        }
         if (ui.staffSession) {
           main.innerHTML = bannerHtml + (ui.staffSession.role === "admin" ? renderAdminView() : renderRiderView());
         } else {
@@ -9268,7 +9577,7 @@
             ui.updateBannerDismissedInSession = false;
             ui.updateCheckMsg = res.statusMessage || ("Update available: v" + (res.latestVersionName || "") + " (Build " + res.latestVersionCode + ").");
           } else {
-            ui.updateCheckMsg = res.statusMessage || ("Your ILMORA app is already up to date (v" + (res.currentVersionName || "1.4.0") + ", Build " + (res.currentVersionCode || 5) + ").");
+            ui.updateCheckMsg = res.statusMessage || ("Your ILMORA app is already up to date (v" + (res.currentVersionName || "1.6.0") + ", Build " + (res.currentVersionCode || 7) + ").");
           }
           renderAll();
         } catch (err) {
@@ -9500,144 +9809,342 @@
         window.open(url, "_blank");
       }
 
-      var WEB_BACKEND_URL_STORAGE_KEY = "ilmora_web_backend_url_v1";
+      var WEB_LOCAL_ADMIN_KEY = "ilmora_web_local_admin_v1";
+      var _webPendingGeneratedAdminPass = null;
+      var _webAdminSessionToken = "";
+      var _webAdminFailedAttempts = 0;
+      var _webAdminLockoutUntilMs = 0;
 
-      function resolveConfiguredAdminBackendUrl() {
-        var inp = document.getElementById("staffBackendUrlInp");
-        var typed = inp ? (inp.value || "").trim().replace(/\/+$/, "") : "";
-        if (typed) return typed;
-        var nativeCfg = getNativeConfigSafe();
-        if (nativeCfg && nativeCfg.backendBaseUrl) {
-          return String(nativeCfg.backendBaseUrl).trim().replace(/\/+$/, "");
+      function generateLocalStrongPasswordWeb(length) {
+        var targetLen = Math.max(12, length || 16);
+        var upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+        var lower = "abcdefghijkmnopqrstuvwxyz";
+        var digits = "23456789";
+        var special = "!@#$%^&*()-_=+[]{}?";
+        var all = upper + lower + digits + special;
+        function randInt(max) {
+          if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+            var arr = new Uint32Array(1);
+            window.crypto.getRandomValues(arr);
+            return arr[0] % max;
+          }
+          return Math.floor(Math.random() * max);
         }
-        try {
-          var webUrl = localStorage.getItem(WEB_BACKEND_URL_STORAGE_KEY) || "";
-          return String(webUrl).trim().replace(/\/+$/, "");
-        } catch (e) {
-          return "";
+        var chars = [
+          upper[randInt(upper.length)],
+          upper[randInt(upper.length)],
+          lower[randInt(lower.length)],
+          lower[randInt(lower.length)],
+          digits[randInt(digits.length)],
+          digits[randInt(digits.length)],
+          special[randInt(special.length)],
+          special[randInt(special.length)]
+        ];
+        while (chars.length < targetLen) {
+          chars.push(all[randInt(all.length)]);
+        }
+        for (var i = chars.length - 1; i > 0; i--) {
+          var j = randInt(i + 1);
+          var tmp = chars[i];
+          chars[i] = chars[j];
+          chars[j] = tmp;
+        }
+        return chars.join("");
+      }
+
+      function pbkdf2HashWebAsync(password, saltHex) {
+        var enc = new TextEncoder();
+        var saltBytes = new Uint8Array(saltHex.match(/.{1,2}/g).map(function (b) { return parseInt(b, 16); }));
+        return window.crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"])
+          .then(function (keyMat) {
+            return window.crypto.subtle.deriveBits(
+              { name: "PBKDF2", salt: saltBytes, iterations: 120000, hash: "SHA-256" },
+              keyMat,
+              256
+            );
+          })
+          .then(function (bits) {
+            return Array.prototype.map.call(new Uint8Array(bits), function (x) {
+              return ("00" + x.toString(16)).slice(-2);
+            }).join("");
+          });
+      }
+
+      function randomHexWeb(byteCount) {
+        var buf = new Uint8Array(byteCount);
+        window.crypto.getRandomValues(buf);
+        return Array.prototype.map.call(buf, function (x) {
+          return ("00" + x.toString(16)).slice(-2);
+        }).join("");
+      }
+
+      function copySensitiveTextHelper(label, text) {
+        if (!text) return;
+        if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.copySensitiveText === "function") {
+          if (window.IlmoraAndroidBridge.copySensitiveText(label, text)) {
+            showToast(ui.lang === "ur" ? "پاس ورڈ کلپ بورڈ پر کاپی ہو گیا" : "Admin password copied safely");
+            return;
+          }
+        }
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(text).then(function () {
+            showToast(ui.lang === "ur" ? "پاس ورڈ کلپ بورڈ پر کاپی ہو گیا" : "Admin password copied safely");
+          }).catch(function () {
+            showToast("Copy from the visible box above.");
+          });
+        } else {
+          showToast("Select and copy the visible password box above.");
         }
       }
 
-      function persistAdminBackendUrlIfHttps(url) {
-        var clean = String(url || "").trim().replace(/\/+$/, "");
-        if (clean.toLowerCase().indexOf("https://") !== 0) return false;
-        try {
-          localStorage.setItem(WEB_BACKEND_URL_STORAGE_KEY, clean);
-        } catch (e) {}
-        if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.saveNativeConfig === "function") {
-          var cur = getNativeConfigSafe();
-          var merged = Object.assign({}, cur, { backendBaseUrl: clean });
-          try {
-            if (window.IlmoraAndroidBridge.saveNativeConfig(JSON.stringify(merged))) {
-              ui.nativeConfigCache = JSON.parse(window.IlmoraAndroidBridge.getNativeConfig());
-            }
-          } catch (e2) {
-            console.warn("Failed to persist HTTPS backend URL", e2);
-          }
-        } else {
-          ui.nativeConfigCache = Object.assign({ versionName: "1.4.0", versionCode: 5 }, getNativeConfigSafe(), { backendBaseUrl: clean });
+      function evaluateAdminPasswordStrength(pw) {
+        var s = String(pw || "");
+        if (!s || s.trim().length === 0) {
+          return { valid: false, pct: 0, label: ui.lang === "ur" ? "پاس ورڈ درکار ہے" : "Password required", barClass: "bg-slate-300" };
         }
-        return true;
+        if (/\s/.test(s)) {
+          return { valid: false, pct: 20, label: ui.lang === "ur" ? "خالی جگہ (space) کی اجازت نہیں" : "Whitespace is not allowed", barClass: "bg-rose-500" };
+        }
+        if (s.length < 8) {
+          return { valid: false, pct: 25, label: ui.lang === "ur" ? "بہت چھوٹا (کم از کم 8 حروف)" : "Too short (minimum 8 characters)", barClass: "bg-rose-500" };
+        }
+        var hasUp = /[A-Z]/.test(s);
+        var hasLo = /[a-z]/.test(s);
+        var hasNum = /[0-9]/.test(s);
+        var hasSp = /[^A-Za-z0-9]/.test(s);
+        var classes = (hasUp ? 1 : 0) + (hasLo ? 1 : 0) + (hasNum ? 1 : 0) + (hasSp ? 1 : 0);
+        if (classes < 4) {
+          return {
+            valid: false,
+            pct: classes * 20,
+            label: ui.lang === "ur" ? "لازمی: بڑے، چھوٹے حروف، عدد اور خاص علامت" : "Require uppercase, lowercase, number & special char",
+            barClass: "bg-amber-500"
+          };
+        }
+        return {
+          valid: true,
+          pct: 100,
+          label: s.length >= 12
+            ? (ui.lang === "ur" ? "انتہائی مضبوط پاس ورڈ" : "Very strong password")
+            : (ui.lang === "ur" ? "مضبوط پاس ورڈ" : "Strong password"),
+          barClass: "bg-emerald-600"
+        };
+      }
+
+      function updatePasswordStrengthMeterUi(inputId, barId, textId) {
+        var inp = document.getElementById(inputId);
+        var bar = document.getElementById(barId);
+        var txt = document.getElementById(textId);
+        if (!inp || !bar || !txt) return;
+        var res = evaluateAdminPasswordStrength(inp.value);
+        bar.style.width = res.pct + "%";
+        bar.className = "h-full transition-all duration-200 " + res.barClass;
+        txt.textContent = res.label;
       }
 
       function applyAdminAuthStatusUi() {
         var roleSel = document.getElementById("staffRoleSelect");
         var role = roleSel ? roleSel.value : "admin";
+        var isUr = ui.lang === "ur";
         var banner = document.getElementById("staffAdminAuthStatusBanner");
-        var confirmWrap = document.getElementById("staffPassConfirmWrap");
-        var confirmInp = document.getElementById("staffPassConfirmInput");
+        var modalHeading = document.getElementById("staffModalHeading");
+        var modalSub = document.getElementById("staffModalSub");
+        var roleLabel = document.getElementById("staffRoleLabel");
+        var initialBox = document.getElementById("adminInitialSetupBox");
+        var passBox = document.getElementById("staffLoginPassBox");
         var submitBtn = document.getElementById("staffLoginSubmitBtn");
         var userInp = document.getElementById("staffUserInput");
+        var userLabel = document.getElementById("staffUserLabel");
+        var fixedBadge = document.getElementById("staffUserFixedBadge");
         var passLabel = document.getElementById("staffPassLabel");
         var passInp = document.getElementById("staffPassInput");
+        var genInp = document.getElementById("initialGeneratedPassInput");
+        var genEyeBtn = document.getElementById("toggleInitialGenPassEyeBtn");
+        var copyGenBtn = document.getElementById("copyInitialGenPassBtn");
+        var confirmChk = document.getElementById("confirmInitialPassSavedChk");
+        var confirmLbl = document.getElementById("confirmInitialPassSavedLbl");
+        var setupBadge = document.getElementById("initialSetupBadgeText");
+        var devNote = document.getElementById("initialDeviceLocalNote");
+
+        if (roleLabel) roleLabel.textContent = isUr ? "عملے کا کردار منتخب کریں" : "Select Staff Role";
 
         if (role !== "admin") {
-          if (confirmWrap) confirmWrap.classList.add("hidden");
-          if (confirmInp) {
-            confirmInp.required = false;
-            confirmInp.value = "";
+          ui.adminLoginSubMode = "login";
+          if (modalHeading) modalHeading.textContent = isUr ? "رائیڈر سیکیورٹی سائن ان" : "Rider Security Sign In";
+          if (modalSub) modalSub.textContent = isUr ? "رائیڈر اپنے تفویض کردہ اکاؤنٹ سے سائن ان کریں۔" : "Sign in with your assigned Rider username and passcode.";
+          if (banner) banner.classList.add("hidden");
+          if (initialBox) initialBox.classList.add("hidden");
+          if (passBox) passBox.classList.remove("hidden");
+          if (fixedBadge) fixedBadge.classList.add("hidden");
+          if (userLabel) userLabel.textContent = isUr ? "رائیڈر یوزرنیم" : "Rider Username";
+          if (userInp) {
+            userInp.readOnly = false;
+            userInp.className = "w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs sm:text-sm";
           }
+          if (passInp) passInp.required = true;
           if (submitBtn) {
             submitBtn.disabled = false;
-            submitBtn.textContent = "Sign In";
+            submitBtn.textContent = isUr ? "رائیڈر سائن ان" : "Sign In as Rider";
           }
           return;
+        }
+
+        if (banner) banner.classList.remove("hidden");
+        if (fixedBadge) {
+          fixedBadge.classList.remove("hidden");
+          fixedBadge.textContent = isUr ? "مستقل: admin" : "Fixed: admin";
+        }
+        if (userLabel) userLabel.textContent = isUr ? "ایڈمن یوزرنیم" : "Admin Username";
+        if (userInp) {
+          userInp.value = DEFAULT_ADMIN_ID;
+          userInp.readOnly = true;
+          userInp.className = "w-full rounded-xl border border-slate-300 bg-slate-100 text-[#1746A2] font-black px-3 py-2.5 text-xs sm:text-sm";
         }
 
         var st = ui.adminAuthStatus;
-        var bUrl = resolveConfiguredAdminBackendUrl();
         var isSetupMode = !!(st && st.ok && st.setupRequired);
+        ui.adminLoginSubMode = isSetupMode ? "setup" : "login";
 
-        if (confirmWrap) confirmWrap.classList.toggle("hidden", !isSetupMode);
-        if (confirmInp) confirmInp.required = isSetupMode;
-        if (passLabel) passLabel.textContent = isSetupMode ? "Create Admin Password" : "Admin Password";
-        if (passInp) {
-          passInp.placeholder = isSetupMode ? "Create strong password (min 8 chars)" : "Enter admin password";
-          passInp.autocomplete = isSetupMode ? "new-password" : "current-password";
+        if (modalHeading) {
+          modalHeading.textContent = isSetupMode
+            ? (isUr ? "ایڈمن ابتدائی سیکیورٹی سیٹ اپ" : "Initial Local Admin Setup")
+            : (isUr ? "ایڈمن سیکیورٹی سائن ان" : "Admin Security Sign In");
         }
-        if (userInp && !userInp.value && st && st.usernameHint) {
-          userInp.value = st.usernameHint;
-        } else if (userInp && !userInp.value) {
-          userInp.value = DEFAULT_ADMIN_ID;
+        if (modalSub) {
+          modalSub.textContent = isSetupMode
+            ? (isUr ? "ڈیوائس پر محفوظ SecureRandom ایڈمن پاس ورڈ تیار کیا گیا ہے۔ کاپی کر کے تصدیق کریں۔" : "First-time local setup for fixed account admin using SecureRandom.")
+            : (isUr ? "صرف مقامی ایڈمن یوزرنیم اور پاس ورڈ سے لاگ ان کریں۔" : "Sign in locally with fixed Admin username and password.");
         }
-        if (submitBtn) {
-          submitBtn.disabled = !!ui.adminAuthActionLoading;
-          submitBtn.textContent = ui.adminAuthActionLoading
-            ? (isSetupMode ? "Creating Admin Account..." : "Verifying on Backend...")
-            : (isSetupMode ? "Create Initial Admin Account" : "Sign In");
+
+        if (initialBox) initialBox.classList.toggle("hidden", !isSetupMode);
+        if (passBox) passBox.classList.toggle("hidden", isSetupMode);
+        if (passInp) passInp.required = !isSetupMode;
+
+        if (isSetupMode) {
+          if (st.generatedPassword) {
+            ui.adminInitialGeneratedPass = String(st.generatedPassword);
+          }
+          if (genInp) {
+            genInp.value = ui.adminInitialGeneratedPass || "";
+            genInp.type = ui.adminInitialGenVisible ? "text" : "password";
+          }
+          if (genEyeBtn) {
+            genEyeBtn.textContent = ui.adminInitialGenVisible ? (isUr ? "🙈 چھپائیں" : "🙈 Hide") : (isUr ? "👁️ دکھائیں" : "👁️ Show");
+            genEyeBtn.setAttribute("aria-label", ui.adminInitialGenVisible ? "Hide Password" : "Show Password");
+          }
+          if (copyGenBtn) {
+            copyGenBtn.textContent = isUr ? "📋 کاپی" : "📋 Copy";
+          }
+          if (setupBadge) {
+            setupBadge.textContent = isUr ? "تیار کردہ ایڈمن پاس ورڈ (SecureRandom)" : "Generated Local Admin Password (SecureRandom)";
+          }
+          if (confirmLbl) {
+            confirmLbl.textContent = isUr
+              ? "میں تصدیق کرتا ہوں کہ میں نے یہ ایڈمن پاس ورڈ کاپی اور محفوظ کر لیا ہے۔ سیٹ اپ کے بعد یہ دوبارہ ظاہر نہیں ہوگا۔"
+              : "I confirm I have copied and saved this generated Admin password safely. It cannot be viewed again after setup.";
+          }
+          if (devNote) {
+            devNote.textContent = isUr
+              ? "مقامی ڈیوائس نوٹ: یہ پاس ورڈ صرف اسی ڈیوائس پر Android Keystore AES-256-GCM میں سالٹڈ ہیش کے طور پر محفوظ ہوتا ہے اور دیگر ڈیوائسز پر سنک نہیں ہوتا۔"
+              : "Stored strictly on this device using a salted PBKDF2 hash protected by Android Keystore AES-256-GCM encryption. Password changes apply locally on this device only and do not sync across devices.";
+          }
+          var confirmed = !!(confirmChk && confirmChk.checked);
+          if (submitBtn) {
+            submitBtn.disabled = !!ui.adminAuthActionLoading || !confirmed;
+            submitBtn.className = "w-full py-2.5 rounded-xl text-xs sm:text-sm font-black shadow " +
+              (confirmed && !ui.adminAuthActionLoading ? "bg-[#1746A2] text-white" : "bg-slate-200 text-slate-500 cursor-not-allowed");
+            submitBtn.textContent = ui.adminAuthActionLoading
+              ? (isUr ? "Android Keystore میں محفوظ ہو رہا ہے..." : "Securing in Android Keystore...")
+              : (isUr ? "تصدیق کریں اور سیٹ اپ مکمل کریں" : "Confirm & Complete Setup");
+          }
+        } else {
+          if (confirmChk) confirmChk.checked = false;
+          if (passLabel) passLabel.textContent = isUr ? "ایڈمن پاس ورڈ" : "Admin Password";
+          if (passInp) {
+            passInp.placeholder = isUr ? "ایڈمن پاس ورڈ درج کریں" : "Enter admin password";
+            passInp.autocomplete = "current-password";
+          }
+          if (submitBtn) {
+            submitBtn.disabled = !!ui.adminAuthActionLoading;
+            submitBtn.className = "w-full py-2.5 rounded-xl bg-[#1746A2] text-white text-xs sm:text-sm font-black shadow";
+            submitBtn.textContent = ui.adminAuthActionLoading
+              ? (isUr ? "مقامی تصدیق جاری ہے..." : "Verifying Locally...")
+              : (isUr ? "ایڈمن سائن ان" : "Sign In as Admin");
+          }
         }
+
         if (!banner) return;
         if (ui.adminAuthLoading) {
-          banner.className = "text-[11px] font-bold text-[#1746A2]";
-          banner.textContent = "Checking HTTPS Admin authentication backend...";
-        } else if (!bUrl || bUrl.toLowerCase().indexOf("https://") !== 0) {
-          banner.className = "text-[11px] font-bold text-amber-800";
-          banner.textContent = "Enter your deployed HTTPS ILMORA Backend URL to verify Admin credentials securely.";
+          banner.className = "mb-3 rounded-xl bg-blue-50 border border-blue-200 px-3 py-2 text-[11px] font-bold text-[#1746A2]";
+          banner.textContent = isUr ? "مقامی Android Keystore حالت چیک ہو رہی ہے..." : "Checking local Android Keystore security state...";
         } else if (st && st.ok && st.setupRequired) {
-          banner.className = "text-[11px] font-bold text-emerald-700";
-          banner.textContent = "First-run setup ready: choose your Admin username and password (min 8 chars) to initialize server-side scrypt protection.";
+          banner.className = "mb-3 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[11px] font-bold text-emerald-800";
+          banner.textContent = isUr ? "پہلا مقامی سیٹ اپ: تیار کردہ مضبوط پاس ورڈ کاپی کر کے تصدیق کریں۔ کسی سرور یا انٹرنیٹ کی ضرورت نہیں۔" : "First-time device-local setup: Copy & save the generated password, then confirm below (no server required).";
         } else if (st && st.ok && st.initialized) {
-          banner.className = "text-[11px] font-bold text-emerald-700";
-          banner.textContent = "HTTPS Backend connected" + (st.envManaged ? " (environment-managed credentials)." : " (scrypt server auth active).");
+          banner.className = "mb-3 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[11px] font-bold text-emerald-800";
+          banner.textContent = isUr ? "مقامی Android Keystore تصدیق فعال ہے — پاس ورڈ صرف اس ڈیوائس پر محفوظ ہے۔" : "Device-local Android Keystore security active — ready for local admin sign-in (device-only, no server required).";
         } else if (st && st.message) {
-          banner.className = "text-[11px] font-bold text-rose-700";
+          banner.className = "mb-3 rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-[11px] font-bold text-rose-700";
           banner.textContent = st.message;
         } else {
-          banner.className = "text-[11px] font-bold text-slate-600";
-          banner.textContent = "Admin sign-in verifies against the configured HTTPS backend.";
+          banner.className = "mb-3 rounded-xl bg-[#F3F6FA] border border-slate-200 px-3 py-2 text-[11px] font-bold text-slate-600";
+          banner.textContent = isUr ? "ایڈمن تصدیق مکمل طور پر مقامی طور پر محفوظ ہے۔" : "Admin authentication runs 100% locally on this device.";
         }
       }
 
-      function checkAdminAuthServerStatus() {
-        var bUrl = resolveConfiguredAdminBackendUrl();
-        if (!bUrl || bUrl.toLowerCase().indexOf("https://") !== 0) {
-          ui.adminAuthLoading = false;
-          ui.adminAuthStatus = null;
-          applyAdminAuthStatusUi();
-          return;
-        }
+      function checkLocalAdminAuthStatus() {
         ui.adminAuthLoading = true;
         applyAdminAuthStatusUi();
-        if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.checkAdminAuthStatus === "function") {
-          window.IlmoraAndroidBridge.checkAdminAuthStatus(bUrl);
+        if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.checkLocalAdminStatus === "function") {
+          window.IlmoraAndroidBridge.checkLocalAdminStatus();
           return;
         }
-        fetch(bUrl + "/api/admin/auth/status", { headers: { "Accept": "application/json" } })
-          .then(function (r) { return r.json().then(function (j) { return Object.assign({ statusCode: r.status }, j); }); })
-          .then(function (j) { window.__ilmoraOnAdminAuthStatus(JSON.stringify(j)); })
-          .catch(function (err) {
-            window.__ilmoraOnAdminAuthStatus(JSON.stringify({
-              ok: false,
-              configured: true,
-              message: (err && err.message) || "Unable to reach Admin auth backend."
-            }));
-          });
+        // Standalone browser fallback using Web Crypto (no backend required)
+        try {
+          var existingRaw = localStorage.getItem(WEB_LOCAL_ADMIN_KEY);
+          if (existingRaw) {
+            var parsed = JSON.parse(existingRaw);
+            if (parsed && parsed.hashHex && parsed.saltHex) {
+              _webPendingGeneratedAdminPass = null;
+              window.__ilmoraOnAdminAuthStatus(JSON.stringify({
+                ok: true,
+                initialized: true,
+                setupRequired: false,
+                deviceLocal: true,
+                username: DEFAULT_ADMIN_ID
+              }));
+              return;
+            }
+          }
+          if (!_webPendingGeneratedAdminPass) {
+            _webPendingGeneratedAdminPass = generateLocalStrongPasswordWeb(16);
+          }
+          window.__ilmoraOnAdminAuthStatus(JSON.stringify({
+            ok: true,
+            initialized: false,
+            setupRequired: true,
+            deviceLocal: true,
+            username: DEFAULT_ADMIN_ID,
+            generatedPassword: _webPendingGeneratedAdminPass
+          }));
+        } catch (err) {
+          window.__ilmoraOnAdminAuthStatus(JSON.stringify({
+            ok: false,
+            message: (err && err.message) || "Unable to read local browser Admin storage."
+          }));
+        }
       }
 
       window.__ilmoraOnAdminAuthStatus = function (rawJson) {
         try {
           ui.adminAuthLoading = false;
           ui.adminAuthStatus = JSON.parse(rawJson || "{}");
+          ui.adminInitialGenVisible = true;
+          if (ui.adminAuthStatus && ui.adminAuthStatus.generatedPassword) {
+            ui.adminInitialGeneratedPass = String(ui.adminAuthStatus.generatedPassword);
+          } else if (ui.adminAuthStatus && ui.adminAuthStatus.initialized) {
+            ui.adminInitialGeneratedPass = "";
+          }
           applyAdminAuthStatusUi();
         } catch (e) {
           ui.adminAuthLoading = false;
@@ -9652,20 +10159,25 @@
           var res = JSON.parse(rawJson || "{}");
           if (res.ok && res.token) {
             ui.adminAuthToken = String(res.token);
+            ui.adminAuthExpiresAtMs = Number(res.expiresAtMs || 0) || (Date.now() + 8 * 60 * 60 * 1000);
             ui.staffSession = {
               role: "admin",
-              username: String(res.username || DEFAULT_ADMIN_ID),
+              username: DEFAULT_ADMIN_ID,
               fullName: String(res.fullName || "ILMORA Admin")
             };
             ui.adminAuthStatus = Object.assign({}, ui.adminAuthStatus || {}, {
               ok: true,
-              configured: true,
               initialized: true,
               setupRequired: false,
-              usernameHint: ui.staffSession.username
+              deviceLocal: true,
+              username: DEFAULT_ADMIN_ID
             });
+            ui.adminInitialGeneratedPass = "";
+            ui.adminLoginSubMode = "login";
+            ui.adminChangePassOpen = false;
+            ui.adminChangePassFeedback = null;
             applyAdminLayoutPrefsOnLogin();
-            recordAdminAuditLog("Admin Signed In", "Overview", "Session", ui.staffSession.username, "", ui.adminMode);
+            recordAdminAuditLog("Admin Signed In", "Overview", "Session", DEFAULT_ADMIN_ID, "", ui.adminMode);
             saveStore();
             var modal = document.getElementById("staffLoginModal");
             if (modal) {
@@ -9673,53 +10185,71 @@
               modal.classList.remove("flex");
             }
             var p1 = document.getElementById("staffPassInput");
-            var p2 = document.getElementById("staffPassConfirmInput");
+            var genInp = document.getElementById("initialGeneratedPassInput");
+            var chk = document.getElementById("confirmInitialPassSavedChk");
             if (p1) p1.value = "";
-            if (p2) p2.value = "";
+            if (genInp) genInp.value = "";
+            if (chk) chk.checked = false;
             if (err) err.classList.add("hidden");
-            showToast("Admin signed in securely");
+            showToast(ui.lang === "ur" ? "ایڈمن مقامی طور پر محفوظ سائن ان ہو گیا" : "Admin signed in securely (device-local)");
             renderAll();
             return;
           }
           if (res.setupRequired) {
-            ui.adminAuthStatus = {
+            ui.adminAuthStatus = Object.assign({}, ui.adminAuthStatus || {}, {
               ok: true,
-              configured: true,
               initialized: false,
               setupRequired: true,
-              usernameHint: (ui.adminAuthStatus && ui.adminAuthStatus.usernameHint) || DEFAULT_ADMIN_ID
-            };
+              deviceLocal: true,
+              username: DEFAULT_ADMIN_ID
+            });
           }
           applyAdminAuthStatusUi();
           if (err) {
-            err.textContent = res.message || "Admin authentication failed. Verify your backend URL and credentials.";
+            err.textContent = res.message || "Admin authentication failed. Verify your password.";
             err.classList.remove("hidden");
           }
         } catch (e) {
           applyAdminAuthStatusUi();
           if (err) {
-            err.textContent = "Unexpected response from Admin authentication backend.";
+            err.textContent = "Unexpected response from local Admin security manager.";
             err.classList.remove("hidden");
           }
         }
       };
 
       window.__ilmoraOnAdminPasswordChanged = function (rawJson) {
+        ui.adminChangePassLoading = false;
         try {
           var res = JSON.parse(rawJson || "{}");
           if (res.ok) {
-            var curInp = document.getElementById("admCurPassInp");
-            var newInp = document.getElementById("admNewPassInp");
-            if (curInp) curInp.value = "";
-            if (newInp) newInp.value = "";
-            recordAdminAuditLog("Updated Admin Password", "Settings", "AdminAuth", (ui.staffSession && ui.staffSession.username) || DEFAULT_ADMIN_ID, "", "Rotated");
+            if (res.token) {
+              ui.adminAuthToken = String(res.token);
+            }
+            if (res.expiresAtMs) {
+              ui.adminAuthExpiresAtMs = Number(res.expiresAtMs) || ui.adminAuthExpiresAtMs;
+            }
+            ui.adminChangePassOpen = false;
+            ui.adminChangePassFeedback = {
+              ok: true,
+              message: res.message || (ui.lang === "ur" ? "ایڈمن پاس ورڈ مقامی طور پر تبدیل ہو گیا۔ پرانا پاس ورڈ فوری طور پر منسوخ کر دیا گیا ہے۔" : "Admin password updated locally. Previous password and older sessions are invalidated.")
+            };
+            recordAdminAuditLog("Updated Admin Password", "Settings", "AdminAuth", DEFAULT_ADMIN_ID, "", "Local Password Rotated");
             saveStore();
-            showToast(res.message || "Admin password updated securely.");
+            showToast(ui.adminChangePassFeedback.message);
+            renderAll();
           } else {
-            showToast(res.message || "Failed to update Admin password.");
+            ui.adminChangePassFeedback = {
+              ok: false,
+              message: res.message || (ui.lang === "ur" ? "ایڈمن پاس ورڈ تبدیل نہیں ہو سکا۔" : "Failed to update local Admin password.")
+            };
+            showToast(ui.adminChangePassFeedback.message);
+            renderAll();
           }
         } catch (e) {
+          ui.adminChangePassFeedback = { ok: false, message: "Password update response error." };
           showToast("Password update response error.");
+          renderAll();
         }
       };
 
@@ -9732,58 +10262,50 @@
         logoTapTimer = setTimeout(function () { logoTapCount = 0; }, 1800);
         if (logoTapCount >= 5) {
           logoTapCount = 0;
+          ui.adminLoginSubMode = "login";
           document.getElementById("staffRoleSelect").value = "admin";
-          var bUrlInp = document.getElementById("staffBackendUrlInp");
-          if (bUrlInp) {
-            var existingBUrl = resolveConfiguredAdminBackendUrl();
-            if (existingBUrl) bUrlInp.value = existingBUrl;
-          }
           syncStaffLoginRoleUI();
           document.getElementById("staffLoginError").classList.add("hidden");
           var modal = document.getElementById("staffLoginModal");
           modal.classList.remove("hidden");
           modal.classList.add("flex");
-          checkAdminAuthServerStatus();
+          checkLocalAdminAuthStatus();
         }
       });
 
       function syncStaffLoginRoleUI() {
         var role = document.getElementById("staffRoleSelect").value;
-        var backendBox = document.getElementById("staffBackendBox");
         var usernameWrap = document.getElementById("staffUsernameWrap");
         var userLabel = document.getElementById("staffUserLabel");
         var usernameInput = document.getElementById("staffUserInput");
         var passInput = document.getElementById("staffPassInput");
         var passLabel = document.getElementById("staffPassLabel");
-        var confirmInput = document.getElementById("staffPassConfirmInput");
         var error = document.getElementById("staffLoginError");
 
         error.classList.add("hidden");
         passInput.value = "";
-        if (confirmInput) confirmInput.value = "";
 
         if (role === "admin") {
-          if (backendBox) backendBox.classList.remove("hidden");
           usernameWrap.classList.remove("hidden");
-          if (userLabel) userLabel.textContent = "Admin Username";
-          usernameInput.placeholder = "Enter admin username";
+          if (userLabel) userLabel.textContent = ui.lang === "ur" ? "ایڈمن یوزرنیم" : "Admin Username";
+          usernameInput.value = DEFAULT_ADMIN_ID;
+          usernameInput.readOnly = true;
+          usernameInput.placeholder = DEFAULT_ADMIN_ID;
           usernameInput.required = true;
-          if (!usernameInput.value) {
-            usernameInput.value = (ui.adminAuthStatus && ui.adminAuthStatus.usernameHint) || DEFAULT_ADMIN_ID;
-          }
-          passLabel.textContent = "Admin Password";
-          passInput.placeholder = "Enter admin password";
+          passLabel.textContent = ui.lang === "ur" ? "ایڈمن پاس ورڈ" : "Admin Password";
+          passInput.placeholder = ui.lang === "ur" ? "ایڈمن پاس ورڈ درج کریں" : "Enter admin password";
           passInput.autocomplete = "current-password";
           applyAdminAuthStatusUi();
         } else {
-          if (backendBox) backendBox.classList.add("hidden");
+          ui.adminLoginSubMode = "login";
           usernameWrap.classList.remove("hidden");
-          if (userLabel) userLabel.textContent = "Rider Username";
-          usernameInput.placeholder = "Enter rider username";
+          if (userLabel) userLabel.textContent = ui.lang === "ur" ? "رائیڈر یوزرنیم" : "Rider Username";
+          usernameInput.readOnly = false;
+          usernameInput.placeholder = ui.lang === "ur" ? "رائیڈر یوزرنیم درج کریں" : "Enter rider username";
           usernameInput.value = "";
           usernameInput.required = true;
-          passLabel.textContent = "Rider Passcode";
-          passInput.placeholder = "Enter rider passcode";
+          passLabel.textContent = ui.lang === "ur" ? "رائیڈر پاس کوڈ" : "Rider Passcode";
+          passInput.placeholder = ui.lang === "ur" ? "رائیڈر پاس کوڈ درج کریں" : "Enter rider passcode";
           passInput.autocomplete = "current-password";
           applyAdminAuthStatusUi();
         }
@@ -9791,26 +10313,8 @@
 
       document.getElementById("staffRoleSelect").addEventListener("change", function () {
         syncStaffLoginRoleUI();
-        if (this.value === "admin") checkAdminAuthServerStatus();
+        if (this.value === "admin") checkLocalAdminAuthStatus();
       });
-
-      var checkBackendBtnEl = document.getElementById("staffCheckBackendBtn");
-      if (checkBackendBtnEl) {
-        checkBackendBtnEl.addEventListener("click", function () {
-          var bUrl = resolveConfiguredAdminBackendUrl();
-          var err = document.getElementById("staffLoginError");
-          if (!bUrl || bUrl.toLowerCase().indexOf("https://") !== 0) {
-            if (err) {
-              err.textContent = "Please enter a valid HTTPS backend URL (https://...).";
-              err.classList.remove("hidden");
-            }
-            return;
-          }
-          if (err) err.classList.add("hidden");
-          persistAdminBackendUrlIfHttps(bUrl);
-          checkAdminAuthServerStatus();
-        });
-      }
 
       document.getElementById("togglePassEyeBtn").addEventListener("click", function () {
         var inp = document.getElementById("staffPassInput");
@@ -9820,14 +10324,36 @@
         this.setAttribute("aria-label", isHidden ? "Hide Password" : "Show Password");
       });
 
+      var toggleInitialEyeBtn = document.getElementById("toggleInitialGenPassEyeBtn");
+      if (toggleInitialEyeBtn) {
+        toggleInitialEyeBtn.addEventListener("click", function () {
+          ui.adminInitialGenVisible = !ui.adminInitialGenVisible;
+          applyAdminAuthStatusUi();
+        });
+      }
+
+      var copyInitialPassBtn = document.getElementById("copyInitialGenPassBtn");
+      if (copyInitialPassBtn) {
+        copyInitialPassBtn.addEventListener("click", function () {
+          copySensitiveTextHelper("ILMORA Admin Password", ui.adminInitialGeneratedPass || "");
+        });
+      }
+
+      var confirmSavedChkEl = document.getElementById("confirmInitialPassSavedChk");
+      if (confirmSavedChkEl) {
+        confirmSavedChkEl.addEventListener("change", function () {
+          applyAdminAuthStatusUi();
+        });
+      }
+
       document.getElementById("closeStaffLoginBtn").addEventListener("click", function () {
         var modal = document.getElementById("staffLoginModal");
         modal.classList.add("hidden");
         modal.classList.remove("flex");
+        ui.adminLoginSubMode = "login";
         document.getElementById("staffPassInput").value = "";
-        var confirmInp = document.getElementById("staffPassConfirmInput");
-        if (confirmInp) confirmInp.value = "";
-        document.getElementById("staffUserInput").value = "";
+        var chk = document.getElementById("confirmInitialPassSavedChk");
+        if (chk) chk.checked = false;
       });
 
       document.getElementById("staffLoginForm").addEventListener("submit", function (e) {
@@ -9835,70 +10361,120 @@
         var role = document.getElementById("staffRoleSelect").value;
         var user = (document.getElementById("staffUserInput").value || "").trim();
         var pass = document.getElementById("staffPassInput").value || "";
-        var confirmPass = (document.getElementById("staffPassConfirmInput") && document.getElementById("staffPassConfirmInput").value) || "";
         var err = document.getElementById("staffLoginError");
 
         if (role === "admin") {
           err.classList.add("hidden");
-          var bUrl = resolveConfiguredAdminBackendUrl();
-          if (!bUrl || bUrl.toLowerCase().indexOf("https://") !== 0) {
-            err.textContent = "HTTPS Backend URL is required for Admin authentication (no credentials are stored in the app).";
-            err.classList.remove("hidden");
-            return;
-          }
-          if (!user || !pass) {
-            err.textContent = "Enter both your Admin username and password.";
-            err.classList.remove("hidden");
-            return;
-          }
-          persistAdminBackendUrlIfHttps(bUrl);
+          user = DEFAULT_ADMIN_ID;
           var isSetupMode = !!(ui.adminAuthStatus && ui.adminAuthStatus.ok && ui.adminAuthStatus.setupRequired);
           if (isSetupMode) {
-            if (pass.length < 8) {
-              err.textContent = "Admin password must be at least 8 characters long.";
+            var chk = document.getElementById("confirmInitialPassSavedChk");
+            if (!chk || !chk.checked) {
+              err.textContent = ui.lang === "ur"
+                ? "آگے بڑھنے سے پہلے تصدیق کریں کہ آپ نے ایڈمن پاس ورڈ محفوظ کر لیا ہے۔"
+                : "Please confirm you have copied and saved the generated Admin password before continuing.";
               err.classList.remove("hidden");
               return;
             }
-            if (pass !== confirmPass) {
-              err.textContent = "Admin password confirmation does not match.";
-              err.classList.remove("hidden");
+            ui.adminAuthActionLoading = true;
+            applyAdminAuthStatusUi();
+            if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.confirmInitialAdminSetup === "function") {
+              window.IlmoraAndroidBridge.confirmInitialAdminSetup(true);
               return;
             }
-          }
-          ui.adminAuthActionLoading = true;
-          applyAdminAuthStatusUi();
-          if (isSetupMode) {
-            if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.setupInitialAdminAccount === "function") {
-              window.IlmoraAndroidBridge.setupInitialAdminAccount(bUrl, user, pass);
+            // Standalone Web fallback: hash generated password in Web Crypto PBKDF2
+            var rawGen = _webPendingGeneratedAdminPass || ui.adminInitialGeneratedPass || "";
+            if (!rawGen) {
+              window.__ilmoraOnAdminAuthResult(JSON.stringify({ ok: false, message: "Generated password missing." }));
               return;
             }
-            fetch(bUrl + "/api/admin/auth/setup", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ username: user, password: pass })
-            })
-              .then(function (r) { return r.json(); })
-              .then(function (j) { window.__ilmoraOnAdminAuthResult(JSON.stringify(j)); })
+            var saltHex = randomHexWeb(16);
+            pbkdf2HashWebAsync(rawGen, saltHex)
+              .then(function (hashHex) {
+                localStorage.setItem(WEB_LOCAL_ADMIN_KEY, JSON.stringify({
+                  username: DEFAULT_ADMIN_ID,
+                  saltHex: saltHex,
+                  hashHex: hashHex,
+                  tokenVersion: 1,
+                  createdAtMs: Date.now()
+                }));
+                _webPendingGeneratedAdminPass = null;
+                _webAdminSessionToken = randomHexWeb(24);
+                window.__ilmoraOnAdminAuthResult(JSON.stringify({
+                  ok: true,
+                  initialized: true,
+                  setupRequired: false,
+                  deviceLocal: true,
+                  username: DEFAULT_ADMIN_ID,
+                  fullName: "ILMORA Admin",
+                  token: _webAdminSessionToken,
+                  expiresAtMs: Date.now() + 8 * 60 * 60 * 1000
+                }));
+              })
               .catch(function (ex) {
-                window.__ilmoraOnAdminAuthResult(JSON.stringify({ ok: false, message: (ex && ex.message) || "Admin setup request failed." }));
+                window.__ilmoraOnAdminAuthResult(JSON.stringify({ ok: false, message: (ex && ex.message) || "Local setup failed." }));
               });
             return;
           }
 
-          if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.authenticateAdmin === "function") {
-            window.IlmoraAndroidBridge.authenticateAdmin(bUrl, user, pass);
+          if (!pass) {
+            err.textContent = ui.lang === "ur" ? "ایڈمن پاس ورڈ درج کریں۔" : "Enter the Admin password.";
+            err.classList.remove("hidden");
             return;
           }
-          fetch(bUrl + "/api/admin/auth/login", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username: user, password: pass })
-          })
-            .then(function (r) { return r.json(); })
-            .then(function (j) { window.__ilmoraOnAdminAuthResult(JSON.stringify(j)); })
-            .catch(function (ex) {
-              window.__ilmoraOnAdminAuthResult(JSON.stringify({ ok: false, message: (ex && ex.message) || "Admin authentication request failed." }));
+          ui.adminAuthActionLoading = true;
+          applyAdminAuthStatusUi();
+          if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.authenticateLocalAdmin === "function") {
+            window.IlmoraAndroidBridge.authenticateLocalAdmin(DEFAULT_ADMIN_ID, pass);
+            return;
+          }
+          // Standalone Web fallback login check
+          if (_webAdminLockoutUntilMs > Date.now()) {
+            var waitSec = Math.ceil((_webAdminLockoutUntilMs - Date.now()) / 1000);
+            window.__ilmoraOnAdminAuthResult(JSON.stringify({ ok: false, message: "Too many failed attempts. Wait " + waitSec + "s." }));
+            return;
+          }
+          try {
+            var rec = JSON.parse(localStorage.getItem(WEB_LOCAL_ADMIN_KEY) || "null");
+            if (!rec || !rec.saltHex || !rec.hashHex) {
+              window.__ilmoraOnAdminAuthResult(JSON.stringify({ ok: false, setupRequired: true, message: "Initial Admin setup required." }));
+              return;
+            }
+            pbkdf2HashWebAsync(pass, rec.saltHex).then(function (candHex) {
+              if (candHex === rec.hashHex) {
+                _webAdminFailedAttempts = 0;
+                _webAdminLockoutUntilMs = 0;
+                _webAdminSessionToken = randomHexWeb(24);
+                window.__ilmoraOnAdminAuthResult(JSON.stringify({
+                  ok: true,
+                  initialized: true,
+                  setupRequired: false,
+                  deviceLocal: true,
+                  username: DEFAULT_ADMIN_ID,
+                  fullName: "ILMORA Admin",
+                  token: _webAdminSessionToken,
+                  expiresAtMs: Date.now() + 8 * 60 * 60 * 1000
+                }));
+              } else {
+                _webAdminFailedAttempts++;
+                if (_webAdminFailedAttempts >= 5) {
+                  _webAdminLockoutUntilMs = Date.now() + 60000;
+                  _webAdminFailedAttempts = 0;
+                  window.__ilmoraOnAdminAuthResult(JSON.stringify({ ok: false, message: "Too many failed Admin sign-in attempts. Locked for 60s." }));
+                } else {
+                  window.__ilmoraOnAdminAuthResult(JSON.stringify({ ok: false, message: "Invalid Admin password." }));
+                }
+              }
             });
+          } catch (exLogin) {
+            window.__ilmoraOnAdminAuthResult(JSON.stringify({ ok: false, message: "Local authentication failed." }));
+          }
+          return;
+        }
+
+        if (user.toLowerCase() === DEFAULT_ADMIN_ID) {
+          err.textContent = "Admin username cannot be used for Rider sign-in. Select Admin role.";
+          err.classList.remove("hidden");
           return;
         }
 
@@ -9922,6 +10498,9 @@
           fullName: matchedRider.fullName,
           riderId: matchedRider.id
         };
+        ui.adminAuthToken = "";
+        ui.adminAuthExpiresAtMs = 0;
+        ui.adminBackendSecret = "";
         ui.riderTab = "Confirmed";
         ui.riderOnDuty = !!(store.riderLocations && store.riderLocations[matchedRider.username] && store.riderLocations[matchedRider.username].onDuty);
         document.getElementById("staffLoginModal").classList.add("hidden");
@@ -9935,23 +10514,20 @@
         if (ui.staffSession && ui.staffSession.role === "rider") {
           stopRiderTrackingSession(ui.staffSession.username);
         } else if (ui.staffSession && ui.staffSession.role === "admin" && ui.adminAuthToken) {
-          var bUrl = resolveConfiguredAdminBackendUrl();
-          if (bUrl && bUrl.toLowerCase().indexOf("https://") === 0) {
-            if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.logoutAdminSession === "function") {
-              window.IlmoraAndroidBridge.logoutAdminSession(bUrl, ui.adminAuthToken);
-            } else {
-              fetch(bUrl + "/api/admin/auth/logout", {
-                method: "POST",
-                headers: { "Authorization": "Bearer " + ui.adminAuthToken }
-              }).catch(function () {});
-            }
+          if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.logoutLocalAdminSession === "function") {
+            window.IlmoraAndroidBridge.logoutLocalAdminSession(ui.adminAuthToken);
           }
+          _webAdminSessionToken = "";
         }
         ui.staffSession = null;
-        ui.adminAuthToken = ""; // Clear in-memory Bearer token immediately on logout
+        ui.adminAuthToken = ""; // Clear in-memory session token immediately on logout
+        ui.adminAuthExpiresAtMs = 0;
         ui.adminBackendSecret = ""; // Clear in-memory backend secret immediately on logout
+        ui.adminInitialGeneratedPass = "";
+        ui.adminChangePassOpen = false;
+        ui.adminChangePassFeedback = null;
         ui.backendStatus = null;
-        showToast("Logged out");
+        showToast(ui.lang === "ur" ? "لاگ آؤٹ مکمل ہو گیا" : "Logged out");
         renderAll();
       });
 
@@ -11085,11 +11661,39 @@
         var cmBtn = el.closest("[data-gh-commit-sha]");
         if (cmBtn && ui.staffSession && ui.staffSession.role === "admin") {
           var cfgCm = getNativeConfigSafe();
+          var ownerCm = (cfgCm.githubOwner || "howiearn53-cyber").trim();
+          var repoCm = (cfgCm.githubRepo || "ILMORA-Technology").trim();
           var shaCm = cmBtn.getAttribute("data-gh-commit-sha");
-          if (shaCm && window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.fetchGitHubCommitDetail === "function") {
+          if (shaCm) {
             ui.ghCommitDetailLoading = true;
             renderAll();
-            window.IlmoraAndroidBridge.fetchGitHubCommitDetail(cfgCm.githubOwner || "howiearn53-cyber", cfgCm.githubRepo || "ilmora-technologies", shaCm);
+            if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.fetchGitHubCommitDetail === "function") {
+              window.IlmoraAndroidBridge.fetchGitHubCommitDetail(ownerCm, repoCm, shaCm);
+            } else {
+              fetch("https://api.github.com/repos/" + encodeURIComponent(ownerCm) + "/" + encodeURIComponent(repoCm) + "/commits/" + encodeURIComponent(shaCm), { headers: ghPublicHeaders() })
+                .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, data: j }; }); })
+                .then(function (res) {
+                  if (!res.ok) {
+                    window.__ilmoraOnGitHubCommitDetail({ ok: false, message: (res.data && res.data.message) || ("Commit lookup failed (HTTP " + res.status + ").") });
+                    return;
+                  }
+                  var c = res.data.commit || {};
+                  window.__ilmoraOnGitHubCommitDetail({
+                    ok: true,
+                    sha: res.data.sha || shaCm,
+                    message: c.message || "",
+                    author: (c.author && c.author.name) || "",
+                    date: (c.author && c.author.date) || "",
+                    stats: res.data.stats || {},
+                    files: Array.isArray(res.data.files) ? res.data.files.map(function (f) {
+                      return { filename: f.filename || "", status: f.status || "", additions: f.additions || 0, deletions: f.deletions || 0 };
+                    }) : []
+                  });
+                })
+                .catch(function (err) {
+                  window.__ilmoraOnGitHubCommitDetail({ ok: false, message: (err && err.message) || "Commit lookup error." });
+                });
+            }
           }
           return;
         }
@@ -11322,12 +11926,69 @@
           return;
         }
 
+        var togglePassEyeBtn = el.closest("[data-toggle-pass-target]");
+        if (togglePassEyeBtn) {
+          var tgtId = togglePassEyeBtn.getAttribute("data-toggle-pass-target");
+          var tgtInp = tgtId ? document.getElementById(tgtId) : null;
+          if (tgtInp) {
+            var hideNow = tgtInp.type === "password";
+            tgtInp.type = hideNow ? "text" : "password";
+            togglePassEyeBtn.textContent = hideNow ? "🙈" : "👁️";
+          }
+          return;
+        }
+
+        if (el.id === "admGenerateStrongPassBtn" && ui.staffSession && ui.staffSession.role === "admin") {
+          if (!requireAdminAuth()) return;
+          var genStrong = (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.generateStrongAdminPassword === "function")
+            ? window.IlmoraAndroidBridge.generateStrongAdminPassword()
+            : generateLocalStrongPasswordWeb(16);
+          var nInp = document.getElementById("admNewPassInp");
+          var cInp = document.getElementById("admConfirmNewPassInp");
+          if (nInp) {
+            nInp.value = genStrong;
+            nInp.type = "text";
+          }
+          if (cInp) {
+            cInp.value = genStrong;
+            cInp.type = "text";
+          }
+          updatePasswordStrengthMeterUi("admNewPassInp", "admChangePassStrengthBar", "admChangePassStrengthText");
+          copySensitiveTextHelper("ILMORA New Admin Password", genStrong);
+          return;
+        }
+
+        if (el.id === "toggleAdminChangePassBtn" && ui.staffSession && ui.staffSession.role === "admin") {
+          if (!requireAdminAuth()) return;
+          ui.adminChangePassOpen = !ui.adminChangePassOpen;
+          ui.adminChangePassFeedback = null;
+          renderAll();
+          return;
+        }
+
+        if (el.id === "admCancelChangePassBtn" && ui.staffSession && ui.staffSession.role === "admin") {
+          ui.adminChangePassOpen = false;
+          ui.adminChangePassFeedback = null;
+          renderAll();
+          return;
+        }
+
+        var editRiderPassBtn = el.closest("[data-edit-rider-pass]");
+        if (editRiderPassBtn && ui.staffSession && ui.staffSession.role === "admin") {
+          if (!requireAdminAuth()) return;
+          var erid = editRiderPassBtn.getAttribute("data-edit-rider-pass");
+          ui.editingRiderPassId = ui.editingRiderPassId === erid ? null : erid;
+          renderAll();
+          return;
+        }
+
         var delR = el.closest("[data-del-rider]");
         if (delR && ui.staffSession && ui.staffSession.role === "admin") {
           if (!requireAdminAuth()) return;
           var drid = delR.getAttribute("data-del-rider");
           var drObj = store.riders.filter(function (r) { return r.id === drid; })[0];
           store.riders = store.riders.filter(function (r) { return r.id !== drid; });
+          if (ui.editingRiderPassId === drid) ui.editingRiderPassId = null;
           recordAdminAuditLog("Removed Rider Account", "Riders", "Rider", drid, drObj ? drObj.username : drid, "Removed");
           saveStore();
           showToast("Rider removed");
@@ -11697,6 +12358,10 @@
       });
 
       document.addEventListener("input", function (e) {
+        if (e.target.id === "admNewPassInp") {
+          updatePasswordStrengthMeterUi("admNewPassInp", "admChangePassStrengthBar", "admChangePassStrengthText");
+          return;
+        }
         if (e.target.id === "riderDeliverCollectedInp") { ui.riderDeliverCollectedInput = e.target.value || ""; return; }
         if (e.target.id === "riderDeliverNoteInp") { ui.riderDeliverNoteInput = e.target.value || ""; return; }
         if (e.target.id === "adminGlobalSearchInp" && ui.staffSession && ui.staffSession.role === "admin") {
@@ -12433,7 +13098,7 @@
           if (!requireAdminAuth()) return;
           var cfgPayload = {
             githubOwner: (document.getElementById("cfgGithubOwnerInp").value || "").trim() || "howiearn53-cyber",
-            githubRepo: (document.getElementById("cfgGithubRepoInp").value || "").trim() || "ilmora-technologies",
+            githubRepo: (document.getElementById("cfgGithubRepoInp").value || "").trim() || "ILMORA-Technology",
             githubAssetPattern: (document.getElementById("cfgGithubAssetInp").value || "").trim() || ".apk",
             backendBaseUrl: ((document.getElementById("cfgBackendUrlInp") && document.getElementById("cfgBackendUrlInp").value) || "").trim(),
             updateManifestUrl: (document.getElementById("cfgManifestUrlInp").value || "").trim(),
@@ -12456,48 +13121,95 @@
               showToast("Failed to save service configuration");
             }
           } else {
-            ui.nativeConfigCache = Object.assign({ versionName: "1.4.0", versionCode: 5 }, cfgPayload);
+            ui.nativeConfigCache = Object.assign({ versionName: "1.6.0", versionCode: 7 }, cfgPayload);
             showToast("Service config updated in session");
           }
           recordAdminAuditLog("Updated Service Config", "Technology", "NativeConfig", (cfgPayload.githubOwner || "-") + "/" + (cfgPayload.githubRepo || "-"), "", cfgPayload.backendBaseUrl ? "Backend HTTPS Set" : cfgPayload.githubAssetPattern);
           saveStore();
+          ui.ghSnapshot = null;
+          ui.ghExplorerData = null;
           triggerBackendStatusCheck();
+          triggerGitHubControlCenterSync(true);
           renderAll();
           return;
         }
 
-        /* Admin Password Change via Secure Backend */
+        /* Admin Password Change via Local Android Keystore */
         if (form.id === "adminChangePassForm" && ui.staffSession && ui.staffSession.role === "admin") {
           e.preventDefault();
           if (!requireAdminAuth()) return;
           var curPass = (document.getElementById("admCurPassInp") && document.getElementById("admCurPassInp").value) || "";
           var newPass = (document.getElementById("admNewPassInp") && document.getElementById("admNewPassInp").value) || "";
-          var bUrlCp = resolveConfiguredAdminBackendUrl();
-          if (!bUrlCp || bUrlCp.toLowerCase().indexOf("https://") !== 0 || !ui.adminAuthToken) {
-            showToast("Active HTTPS Admin backend session is required to update your password.");
+          var confNewPass = (document.getElementById("admConfirmNewPassInp") && document.getElementById("admConfirmNewPassInp").value) || "";
+          if (!ui.adminAuthToken) {
+            ui.adminChangePassFeedback = { ok: false, message: "Active Admin session is required to update your password." };
+            renderAll();
             return;
           }
-          if (newPass.length < 8) {
-            showToast("New Admin password must be at least 8 characters.");
+          if (!curPass) {
+            ui.adminChangePassFeedback = { ok: false, message: ui.lang === "ur" ? "موجودہ پاس ورڈ درج کریں۔" : "Enter your current password." };
+            renderAll();
             return;
           }
-          if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.changeAdminPassword === "function") {
-            window.IlmoraAndroidBridge.changeAdminPassword(bUrlCp, ui.adminAuthToken, curPass, newPass);
+          var pwCheck = evaluateAdminPasswordStrength(newPass);
+          if (!pwCheck.valid) {
+            ui.adminChangePassFeedback = { ok: false, message: pwCheck.label };
+            renderAll();
             return;
           }
-          fetch(bUrlCp + "/api/admin/auth/change-password", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "Authorization": "Bearer " + ui.adminAuthToken
-            },
-            body: JSON.stringify({ currentPassword: curPass, newPassword: newPass })
-          })
-            .then(function (r) { return r.json(); })
-            .then(function (j) { window.__ilmoraOnAdminPasswordChanged(JSON.stringify(j)); })
-            .catch(function (ex) {
-              window.__ilmoraOnAdminPasswordChanged(JSON.stringify({ ok: false, message: (ex && ex.message) || "Password change failed." }));
+          if (newPass !== confNewPass) {
+            ui.adminChangePassFeedback = { ok: false, message: ui.lang === "ur" ? "نیا پاس ورڈ اور تصدیق یکساں نہیں ہیں۔" : "New password and confirmation do not match." };
+            renderAll();
+            return;
+          }
+          if (newPass === curPass) {
+            ui.adminChangePassFeedback = { ok: false, message: ui.lang === "ur" ? "نیا پاس ورڈ موجودہ پاس ورڈ سے مختلف ہونا چاہیے۔" : "New password must differ from current password." };
+            renderAll();
+            return;
+          }
+          ui.adminChangePassLoading = true;
+          ui.adminChangePassFeedback = null;
+          renderAll();
+          if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.changeLocalAdminPassword === "function") {
+            window.IlmoraAndroidBridge.changeLocalAdminPassword(ui.adminAuthToken, curPass, newPass, confNewPass);
+            return;
+          }
+          // Standalone Web fallback local PBKDF2 password change
+          try {
+            var recCp = JSON.parse(localStorage.getItem(WEB_LOCAL_ADMIN_KEY) || "null");
+            if (!recCp || !recCp.saltHex || !recCp.hashHex || ui.adminAuthToken !== _webAdminSessionToken) {
+              window.__ilmoraOnAdminPasswordChanged(JSON.stringify({ ok: false, message: "Active local Admin session invalid." }));
+              return;
+            }
+            pbkdf2HashWebAsync(curPass, recCp.saltHex).then(function (curHash) {
+              if (curHash !== recCp.hashHex) {
+                window.__ilmoraOnAdminPasswordChanged(JSON.stringify({ ok: false, message: "Current password is incorrect." }));
+                return;
+              }
+              var nextSalt = randomHexWeb(16);
+              return pbkdf2HashWebAsync(newPass, nextSalt).then(function (nextHash) {
+                localStorage.setItem(WEB_LOCAL_ADMIN_KEY, JSON.stringify({
+                  username: DEFAULT_ADMIN_ID,
+                  saltHex: nextSalt,
+                  hashHex: nextHash,
+                  tokenVersion: Number(recCp.tokenVersion || 1) + 1,
+                  createdAtMs: recCp.createdAtMs || Date.now(),
+                  updatedAtMs: Date.now()
+                }));
+                _webAdminSessionToken = randomHexWeb(24);
+                window.__ilmoraOnAdminPasswordChanged(JSON.stringify({
+                  ok: true,
+                  token: _webAdminSessionToken,
+                  expiresAtMs: Date.now() + 8 * 60 * 60 * 1000,
+                  message: "Local Admin password updated. Old password and older sessions are invalidated."
+                }));
+              });
+            }).catch(function (exCp) {
+              window.__ilmoraOnAdminPasswordChanged(JSON.stringify({ ok: false, message: (exCp && exCp.message) || "Password change failed." }));
             });
+          } catch (exCpOuter) {
+            window.__ilmoraOnAdminPasswordChanged(JSON.stringify({ ok: false, message: "Local password change failed." }));
+          }
           return;
         }
 
@@ -13465,6 +14177,10 @@
           var rPass = (document.getElementById("rdrPass").value || "").trim();
           var rPhone = (document.getElementById("rdrPhone").value || "").trim();
           if (!rName || !rUser || !rPass) return;
+          if (rUser.toLowerCase() === DEFAULT_ADMIN_ID) {
+            showToast("Reserved Admin username 'admin' cannot be assigned to a Rider.");
+            return;
+          }
           if (store.riders.some(function (r) { return String(r.username || "").trim().toLowerCase() === rUser.toLowerCase(); })) {
             showToast("Rider username '" + rUser + "' already exists");
             return;
@@ -13483,6 +14199,29 @@
           saveStore();
           showToast("Rider account created");
           renderAll();
+          return;
+        }
+
+        /* 6. Admin Update Individual Rider Passcode (isolated from Admin credentials) */
+        var riderPassTargetId = form.getAttribute("data-rider-pass-form");
+        if (riderPassTargetId && ui.staffSession && ui.staffSession.role === "admin") {
+          e.preventDefault();
+          if (!requireAdminAuth()) return;
+          var inpRp = document.getElementById("riderPassUpdateInp_" + riderPassTargetId);
+          var nextPass = inpRp ? String(inpRp.value || "").trim() : "";
+          if (nextPass.length < 4) {
+            showToast("Rider passcode must be at least 4 characters.");
+            return;
+          }
+          var targetRider = store.riders.filter(function (x) { return x.id === riderPassTargetId; })[0];
+          if (targetRider) {
+            targetRider.passcode = nextPass;
+            ui.editingRiderPassId = null;
+            recordAdminAuditLog("Updated Rider Passcode", "Riders", "Rider", targetRider.id, targetRider.username, "Passcode Rotated");
+            saveStore();
+            showToast("Updated passcode for " + targetRider.fullName);
+            renderAll();
+          }
           return;
         }
       });

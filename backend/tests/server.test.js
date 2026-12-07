@@ -40,7 +40,7 @@ function invokeHandler(method, url, bodyObj = null, headers = {}) {
 
 test("validates repository segments and blocks traversal", () => {
   assert.equal(validateGitHubSegment("howiearn53-cyber"), "howiearn53-cyber");
-  assert.equal(validateGitHubSegment("ilmora-technologies"), "ilmora-technologies");
+  assert.equal(validateGitHubSegment("ILMORA-Technology"), "ILMORA-Technology");
   assert.throws(() => validateGitHubSegment("../other"));
   assert.equal(normalizeRepoPath("docs/changelog.md"), "docs/changelog.md");
   assert.throws(() => normalizeRepoPath("../../etc/passwd"));
@@ -66,12 +66,12 @@ test("verifies APK ZIP header and SHA-256 digest strictly", () => {
   assert.throws(() => verifyApkBufferBasics(Buffer.from("not-apk"), digest, 4));
 });
 
-test("serves /health v1.4.0 and rejects unauthorized /api/github calls without secret", async () => {
+test("serves /health v1.5.0 and rejects unauthorized /api/github calls without secret", async () => {
   const health = await invokeHandler("GET", "/health");
   assert.equal(health.status, 200);
   assert.equal(health.json.ok, true);
-  assert.equal(health.json.version, "1.4.0");
-  assert.equal(health.json.repository, "howiearn53-cyber/ilmora-technologies");
+  assert.equal(health.json.version, "1.5.0");
+  assert.equal(health.json.repository, "howiearn53-cyber/ILMORA-Technology");
 
   const unauth = await invokeHandler("GET", "/api/github/status");
   assert.equal(unauth.json.ok, false);
@@ -80,8 +80,8 @@ test("serves /health v1.4.0 and rejects unauthorized /api/github calls without s
 
 test("records telemetry pings cleanly", async () => {
   const res = await invokeHandler("POST", "/api/updates/telemetry", {
-    versionCode: 5,
-    versionName: "1.4.0",
+    versionCode: 6,
+    versionName: "1.5.0",
   });
   assert.equal(res.status, 200);
   assert.equal(res.json.ok, true);
@@ -132,7 +132,7 @@ test("syncs customer shopping lists across devices and enforces account authHash
   }
 });
 
-test("supports first-run scrypt Admin setup, Bearer login, password change, and logout revocation", async () => {
+test("supports fixed 'admin' setup, Bearer login, password change, old password invalidation, and logout revocation", async () => {
   const fs = require("node:fs");
   const path = require("node:path");
   const authFile = path.join(__dirname, "..", "data", "admin_auth.json");
@@ -142,33 +142,43 @@ test("supports first-run scrypt Admin setup, Bearer login, password change, and 
     const statusBefore = await invokeHandler("GET", "/api/admin/auth/status");
     assert.equal(statusBefore.status, 200);
     assert.equal(statusBefore.json.setupRequired, true);
+    assert.equal(statusBefore.json.username, "admin");
+
+    const rejectCustomUser = await invokeHandler("POST", "/api/admin/auth/setup", {
+      username: "custom_user",
+      password: "admin123",
+    });
+    assert.equal(rejectCustomUser.status, 400);
 
     const setupRes = await invokeHandler("POST", "/api/admin/auth/setup", {
-      username: "ilmora_admin",
-      password: "InitialStrongPassword!1",
+      username: "admin",
+      password: "admin123",
+      confirmPassword: "admin123",
     });
     assert.equal(setupRes.status, 201);
     assert.equal(setupRes.json.ok, true);
+    assert.equal(setupRes.json.username, "admin");
     assert.ok(setupRes.json.token);
 
     const secondSetup = await invokeHandler("POST", "/api/admin/auth/setup", {
-      username: "other_admin",
-      password: "AnotherPassword!2",
+      username: "admin",
+      password: "admin128",
     });
     assert.equal(secondSetup.status, 409);
 
     const badLogin = await invokeHandler("POST", "/api/admin/auth/login", {
-      username: "ilmora_admin",
+      username: "admin",
       password: "WrongPassword!9",
     });
     assert.equal(badLogin.status, 401);
 
     const goodLogin = await invokeHandler("POST", "/api/admin/auth/login", {
-      username: "ilmora_admin",
-      password: "InitialStrongPassword!1",
+      username: "admin",
+      password: "admin123",
     });
     assert.equal(goodLogin.status, 200);
     assert.equal(goodLogin.json.ok, true);
+    assert.equal(goodLogin.json.username, "admin");
     const token = goodLogin.json.token;
 
     const sessionOk = await invokeHandler("GET", "/api/admin/auth/session", null, {
@@ -176,36 +186,148 @@ test("supports first-run scrypt Admin setup, Bearer login, password change, and 
     });
     assert.equal(sessionOk.status, 200);
     assert.equal(sessionOk.json.authenticated, true);
+    assert.equal(sessionOk.json.username, "admin");
 
     const changeRes = await invokeHandler(
       "POST",
       "/api/admin/auth/change-password",
       {
-        currentPassword: "InitialStrongPassword!1",
-        newPassword: "RotatedStrongPassword!2",
+        currentPassword: "admin123",
+        newPassword: "admin128",
+        confirmPassword: "admin128",
       },
       { authorization: `Bearer ${token}` }
     );
     assert.equal(changeRes.status, 200);
     assert.equal(changeRes.json.ok, true);
+    assert.ok(changeRes.json.token);
+
+    // Previous password must immediately become invalid
+    const oldPasswordLogin = await invokeHandler("POST", "/api/admin/auth/login", {
+      username: "admin",
+      password: "admin123",
+    });
+    assert.equal(oldPasswordLogin.status, 401);
 
     const rotatedLogin = await invokeHandler("POST", "/api/admin/auth/login", {
-      username: "ilmora_admin",
-      password: "RotatedStrongPassword!2",
+      username: "admin",
+      password: "admin128",
     });
     assert.equal(rotatedLogin.status, 200);
     assert.equal(rotatedLogin.json.ok, true);
 
     const logoutRes = await invokeHandler("POST", "/api/admin/auth/logout", {}, {
-      authorization: `Bearer ${token}`,
+      authorization: `Bearer ${rotatedLogin.json.token}`,
     });
     assert.equal(logoutRes.status, 200);
 
     const sessionAfterLogout = await invokeHandler("GET", "/api/admin/auth/session", null, {
-      authorization: `Bearer ${token}`,
+      authorization: `Bearer ${rotatedLogin.json.token}`,
     });
     assert.equal(sessionAfterLogout.status, 401);
   } finally {
+    if (prevRaw !== null) {
+      fs.writeFileSync(authFile, prevRaw, "utf8");
+    } else if (fs.existsSync(authFile)) {
+      fs.unlinkSync(authFile);
+    }
+  }
+});
+
+test("migrates legacy admin_auth.json username to 'admin' without resetting password and enforces authorized recovery", async () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const authFile = path.join(__dirname, "..", "data", "admin_auth.json");
+  const prevRaw = fs.existsSync(authFile) ? fs.readFileSync(authFile, "utf8") : null;
+  const prevSecret = process.env.ILMORA_ADMIN_SECRET;
+  const serverPath = require.resolve("../server");
+  try {
+    process.env.ILMORA_ADMIN_SECRET = "TestRecoverySecret!99";
+    delete require.cache[serverPath];
+    const freshServer = require("../server");
+
+    fs.writeFileSync(
+      authFile,
+      JSON.stringify(
+        {
+          username: "ilmora_admin",
+          fullName: "ILMORA Admin",
+          passwordHash: freshServer.hashPasswordScrypt("LegacyAdmin!7"),
+          createdAt: "2026-12-01T00:00:00Z",
+          updatedAt: "2026-12-01T00:00:00Z",
+        },
+        null,
+        2
+      )
+    );
+
+    const invokeFresh = (method, url, bodyObj = null, headers = {}) =>
+      new Promise((resolve) => {
+        const req = new EventEmitter();
+        req.method = method;
+        req.url = url;
+        req.headers = Object.assign({ host: "localhost" }, headers);
+        let status = 200;
+        let raw = "";
+        const res = {
+          setHeader() {},
+          writeHead(code) { status = code; },
+          end(chunk) {
+            if (chunk) raw += String(chunk);
+            resolve({ status, json: raw ? JSON.parse(raw) : null });
+          },
+        };
+        freshServer.handleRequest(req, res);
+        process.nextTick(() => {
+          if (bodyObj != null) req.emit("data", Buffer.from(JSON.stringify(bodyObj), "utf8"));
+          req.emit("end");
+        });
+      });
+
+    // Legacy password remains valid under fixed "admin" username without resetting
+    const migratedLogin = await invokeFresh("POST", "/api/admin/auth/login", {
+      username: "admin",
+      password: "LegacyAdmin!7",
+    });
+    assert.equal(migratedLogin.status, 200);
+    assert.equal(migratedLogin.json.username, "admin");
+
+    // Unauthenticated public recovery must be rejected
+    const unauthRecover = await invokeFresh("POST", "/api/admin/auth/recover", {
+      newPassword: "Recovered!88",
+      confirmPassword: "Recovered!88",
+    });
+    assert.equal(unauthRecover.status, 401);
+
+    // Wrong secret must be rejected
+    const badSecretRecover = await invokeFresh(
+      "POST",
+      "/api/admin/auth/recover",
+      { newPassword: "Recovered!88", confirmPassword: "Recovered!88" },
+      { "x-ilmora-admin-secret": "WrongSecret" }
+    );
+    assert.equal(badSecretRecover.status, 403);
+
+    // Authorized recovery resets password securely without revealing old password
+    const okRecover = await invokeFresh(
+      "POST",
+      "/api/admin/auth/recover",
+      { newPassword: "Recovered!88", confirmPassword: "Recovered!88" },
+      { "x-ilmora-admin-secret": "TestRecoverySecret!99" }
+    );
+    assert.equal(okRecover.status, 200);
+    assert.equal(okRecover.json.ok, true);
+    assert.equal(okRecover.json.username, "admin");
+
+    const postRecoverLogin = await invokeFresh("POST", "/api/admin/auth/login", {
+      username: "admin",
+      password: "Recovered!88",
+    });
+    assert.equal(postRecoverLogin.status, 200);
+  } finally {
+    if (prevSecret === undefined) delete process.env.ILMORA_ADMIN_SECRET;
+    else process.env.ILMORA_ADMIN_SECRET = prevSecret;
+    delete require.cache[serverPath];
     if (prevRaw !== null) {
       fs.writeFileSync(authFile, prevRaw, "utf8");
     } else if (fs.existsSync(authFile)) {

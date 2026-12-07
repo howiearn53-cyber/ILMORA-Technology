@@ -399,7 +399,7 @@ jobs:
           mkdir -p APK
           cp "release-bundle/version.json" "APK/version.json"
           git config user.name "ILMORA Release Automation"
-          git config user.email "release-bot@ilmora-technologies.local"
+          git config user.email "release-bot@ilmora-technology.local"
           git add APK/version.json
           if ! git diff --cached --quiet; then
             git commit -m "chore(release): publish ILMORA ${{ needs.build_and_verify.outputs.release_tag }} (Build ${{ needs.build_and_verify.outputs.version_code }}) [skip ci]"

@@ -7,11 +7,11 @@ const crypto = require("crypto");
 
 const PORT = Number(process.env.PORT || 8787);
 const GITHUB_OWNER = validateGitHubSegment(process.env.GITHUB_OWNER || "howiearn53-cyber");
-const GITHUB_REPO = validateGitHubSegment(process.env.GITHUB_REPO || "ilmora-technologies");
+const GITHUB_REPO = validateGitHubSegment(process.env.GITHUB_REPO || "ILMORA-Technology");
 const GITHUB_DEFAULT_BRANCH = (process.env.GITHUB_DEFAULT_BRANCH || "main").trim();
 const GITHUB_TOKEN = (process.env.GITHUB_TOKEN || "").trim();
 const ILMORA_ADMIN_SECRET = (process.env.ILMORA_ADMIN_SECRET || "").trim();
-const ILMORA_ADMIN_USERNAME = (process.env.ILMORA_ADMIN_USERNAME || "ilmora_admin").trim();
+const FIXED_ADMIN_USERNAME = "admin";
 const ILMORA_ADMIN_PASSWORD_HASH = (process.env.ILMORA_ADMIN_PASSWORD_HASH || "").trim();
 const ADMIN_SESSION_SIGNING_KEY = (process.env.ILMORA_ADMIN_SESSION_SECRET || "").trim()
   ? crypto.createHash("sha256").update(process.env.ILMORA_ADMIN_SESSION_SECRET).digest()
@@ -193,6 +193,20 @@ function verifyPasswordScrypt(password, storedHash) {
   return crypto.timingSafeEqual(expectedBuf, derivedBuf);
 }
 
+function validateAdminPasswordInput(password) {
+  const pwd = String(password || "");
+  if (pwd.trim().length === 0) {
+    return { ok: false, message: "Admin password cannot be empty or whitespace only." };
+  }
+  if (pwd.length < 6) {
+    return { ok: false, message: "Admin password must be at least 6 characters long." };
+  }
+  if (pwd.length > 128) {
+    return { ok: false, message: "Admin password must be 128 characters or fewer." };
+  }
+  return { ok: true, password: pwd };
+}
+
 function readAdminAuthStore() {
   ensureDataFiles();
   if (!fs.existsSync(ADMIN_AUTH_FILE)) {
@@ -200,7 +214,18 @@ function readAdminAuthStore() {
   }
   try {
     const parsed = JSON.parse(fs.readFileSync(ADMIN_AUTH_FILE, "utf8"));
-    return parsed && parsed.passwordHash ? parsed : null;
+    if (!parsed || !parsed.passwordHash) return null;
+    // Safe backward-compatible migration: normalize any legacy admin username to fixed "admin" without resetting password
+    if (String(parsed.username || "").trim().toLowerCase() !== FIXED_ADMIN_USERNAME) {
+      const migrated = Object.assign({}, parsed, {
+        username: FIXED_ADMIN_USERNAME,
+        migratedFromUsername: parsed.username || "",
+        updatedAt: parsed.updatedAt || new Date().toISOString(),
+      });
+      writeAdminAuthStore(migrated);
+      return migrated;
+    }
+    return parsed;
   } catch {
     return null;
   }
@@ -216,29 +241,32 @@ function writeAdminAuthStore(obj) {
 function getEffectiveAdminCredentialRecord() {
   if (ILMORA_ADMIN_PASSWORD_HASH.startsWith("scrypt$")) {
     return {
-      username: ILMORA_ADMIN_USERNAME,
+      username: FIXED_ADMIN_USERNAME,
       fullName: "ILMORA Admin",
       passwordHash: ILMORA_ADMIN_PASSWORD_HASH,
+      tokenVersion: 1,
       envManaged: true,
     };
   }
   const stored = readAdminAuthStore();
   if (stored && stored.passwordHash) {
     return {
-      username: stored.username || ILMORA_ADMIN_USERNAME,
+      username: FIXED_ADMIN_USERNAME,
       fullName: stored.fullName || "ILMORA Admin",
       passwordHash: stored.passwordHash,
+      tokenVersion: Math.max(1, Number(stored.tokenVersion) || 1),
       envManaged: false,
     };
   }
   return null;
 }
 
-function signAdminSessionToken(username) {
+function signAdminSessionToken(username, tokenVersion = 1) {
   const now = Date.now();
   const payload = {
-    sub: String(username || ILMORA_ADMIN_USERNAME),
+    sub: FIXED_ADMIN_USERNAME,
     role: "admin",
+    ver: Math.max(1, Number(tokenVersion) || 1),
     jti: crypto.randomBytes(16).toString("hex"),
     iat: now,
     exp: now + ADMIN_TOKEN_TTL_MS,
@@ -272,7 +300,13 @@ function verifyAdminBearerToken(req) {
   }
   try {
     const payload = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
-    if (!payload || payload.role !== "admin" || !payload.jti || !payload.exp) {
+    if (
+      !payload ||
+      payload.role !== "admin" ||
+      String(payload.sub || "").toLowerCase() !== FIXED_ADMIN_USERNAME ||
+      !payload.jti ||
+      !payload.exp
+    ) {
       return { ok: false, status: 401, message: "Invalid Admin session claims." };
     }
     if (Date.now() > Number(payload.exp)) {
@@ -280,6 +314,10 @@ function verifyAdminBearerToken(req) {
     }
     if (revokedAdminSessionIds.has(payload.jti)) {
       return { ok: false, status: 401, message: "Admin session has been signed out." };
+    }
+    const active = getEffectiveAdminCredentialRecord();
+    if (active && Number(payload.ver || 1) !== Number(active.tokenVersion || 1)) {
+      return { ok: false, status: 401, message: "Admin session invalidated by password change. Please sign in again." };
     }
     return { ok: true, payload };
   } catch {
@@ -293,8 +331,9 @@ function checkLoginRateLimit(key) {
   if (!entry || now - entry.windowStart > 5 * 60 * 1000) {
     return { allowed: true };
   }
-  if (entry.count >= 10) {
-    return { allowed: false, retryAfterMs: 5 * 60 * 1000 - (now - entry.windowStart) };
+  if (entry.count >= 5) {
+    const retryAfterMs = 5 * 60 * 1000 - (now - entry.windowStart);
+    return { allowed: false, retryAfterMs, retryAfterSeconds: Math.max(1, Math.ceil(retryAfterMs / 1000)) };
   }
   return { allowed: true };
 }
@@ -456,7 +495,7 @@ async function handleRequest(req, res) {
       return sendJson(req, res, 200, {
         ok: true,
         service: "ILMORA Secure GitHub & Release Backend",
-        version: "1.4.0",
+        version: "1.5.0",
         repository: `${GITHUB_OWNER}/${GITHUB_REPO}`,
         expectedPackageId: EXPECTED_PACKAGE_ID,
         githubTokenConfigured: Boolean(GITHUB_TOKEN),
@@ -658,7 +697,9 @@ async function handleRequest(req, res) {
         initialized: Boolean(active),
         setupRequired: !active,
         envManaged: Boolean(active && active.envManaged),
-        usernameHint: active ? active.username : ILMORA_ADMIN_USERNAME,
+        recoveryConfigured: Boolean(ILMORA_ADMIN_SECRET),
+        username: FIXED_ADMIN_USERNAME,
+        usernameHint: FIXED_ADMIN_USERNAME,
       });
     }
 
@@ -674,34 +715,37 @@ async function handleRequest(req, res) {
       }
       const buf = await readBodyBuffer(req, MAX_JSON_BODY_BYTES);
       const body = JSON.parse(buf.toString("utf8") || "{}");
-      const rawUser = String(body.username || ILMORA_ADMIN_USERNAME).trim();
-      const cleanUser = /^[A-Za-z0-9._-]{3,40}$/.test(rawUser) ? rawUser : "";
-      const password = String(body.password || "");
-      if (!cleanUser) {
+      const rawUser = String(body.username || FIXED_ADMIN_USERNAME).trim().toLowerCase();
+      if (rawUser !== FIXED_ADMIN_USERNAME) {
         return sendJson(req, res, 400, {
           ok: false,
-          message: "Admin username must be 3-40 alphanumeric, dot, underscore, or hyphen characters.",
+          message: "Admin username is fixed to 'admin' and cannot be changed.",
         });
       }
-      if (password.length < 8) {
+      const pwdCheck = validateAdminPasswordInput(body.password);
+      if (!pwdCheck.ok) {
+        return sendJson(req, res, 400, { ok: false, message: pwdCheck.message });
+      }
+      if (body.confirmPassword !== undefined && String(body.confirmPassword) !== pwdCheck.password) {
         return sendJson(req, res, 400, {
           ok: false,
-          message: "Admin password must be at least 8 characters long.",
+          message: "Password confirmation does not match.",
         });
       }
       const nowIso = new Date().toISOString();
       const record = {
-        username: cleanUser,
+        username: FIXED_ADMIN_USERNAME,
         fullName: "ILMORA Admin",
-        passwordHash: hashPasswordScrypt(password),
+        passwordHash: hashPasswordScrypt(pwdCheck.password),
+        tokenVersion: 1,
         createdAt: nowIso,
         updatedAt: nowIso,
       };
       writeAdminAuthStore(record);
-      const session = signAdminSessionToken(cleanUser);
+      const session = signAdminSessionToken(FIXED_ADMIN_USERNAME, record.tokenVersion);
       return sendJson(req, res, 201, {
         ok: true,
-        username: cleanUser,
+        username: FIXED_ADMIN_USERNAME,
         fullName: record.fullName,
         role: "admin",
         token: session.token,
@@ -710,12 +754,12 @@ async function handleRequest(req, res) {
     }
 
     if (req.method === "POST" && pathname === "/api/admin/auth/login") {
-      const clientKey = String((req.socket && req.socket.remoteAddress) || "local");
+      const clientKey = `login:${String((req.socket && req.socket.remoteAddress) || "local")}`;
       const limit = checkLoginRateLimit(clientKey);
       if (!limit.allowed) {
         return sendJson(req, res, 429, {
           ok: false,
-          message: "Too many failed Admin login attempts. Please wait a few minutes and try again.",
+          message: `Too many failed Admin login attempts. Please wait ${limit.retryAfterSeconds}s and try again.`,
         });
       }
       const active = getEffectiveAdminCredentialRecord();
@@ -723,16 +767,16 @@ async function handleRequest(req, res) {
         return sendJson(req, res, 409, {
           ok: false,
           setupRequired: true,
-          message: "Admin account is not initialized yet. Complete first-run Admin setup.",
+          message: "Admin account is not initialized yet. Complete first-run Admin password creation.",
         });
       }
       const buf = await readBodyBuffer(req, MAX_JSON_BODY_BYTES);
       const body = JSON.parse(buf.toString("utf8") || "{}");
-      const providedUser = String(body.username || active.username).trim();
+      const providedUser = String(body.username || "").trim().toLowerCase();
       const password = String(body.password || "");
       if (
         !password ||
-        providedUser.toLowerCase() !== active.username.toLowerCase() ||
+        providedUser !== FIXED_ADMIN_USERNAME ||
         !verifyPasswordScrypt(password, active.passwordHash)
       ) {
         recordFailedLoginAttempt(clientKey);
@@ -742,10 +786,10 @@ async function handleRequest(req, res) {
         });
       }
       clearLoginAttempts(clientKey);
-      const session = signAdminSessionToken(active.username);
+      const session = signAdminSessionToken(FIXED_ADMIN_USERNAME, active.tokenVersion);
       return sendJson(req, res, 200, {
         ok: true,
-        username: active.username,
+        username: FIXED_ADMIN_USERNAME,
         fullName: active.fullName,
         role: "admin",
         token: session.token,
@@ -761,7 +805,7 @@ async function handleRequest(req, res) {
       return sendJson(req, res, 200, {
         ok: true,
         authenticated: true,
-        username: verified.payload.sub,
+        username: FIXED_ADMIN_USERNAME,
         role: verified.payload.role,
         expiresAt: new Date(verified.payload.exp).toISOString(),
       });
@@ -794,25 +838,98 @@ async function handleRequest(req, res) {
       const buf = await readBodyBuffer(req, MAX_JSON_BODY_BYTES);
       const body = JSON.parse(buf.toString("utf8") || "{}");
       const currentPassword = String(body.currentPassword || "");
-      const newPassword = String(body.newPassword || "");
       if (!verifyPasswordScrypt(currentPassword, active.passwordHash)) {
         return sendJson(req, res, 403, { ok: false, message: "Current password is incorrect." });
       }
-      if (newPassword.length < 8) {
+      const pwdCheck = validateAdminPasswordInput(body.newPassword);
+      if (!pwdCheck.ok) {
+        return sendJson(req, res, 400, { ok: false, message: pwdCheck.message });
+      }
+      if (body.confirmPassword !== undefined && String(body.confirmPassword) !== pwdCheck.password) {
         return sendJson(req, res, 400, {
           ok: false,
-          message: "New Admin password must be at least 8 characters long.",
+          message: "New password confirmation does not match.",
+        });
+      }
+      if (pwdCheck.password === currentPassword) {
+        return sendJson(req, res, 400, {
+          ok: false,
+          message: "New password must be different from your current password.",
         });
       }
       const existingStore = readAdminAuthStore() || {};
+      const nextTokenVersion = Math.max(1, Number(existingStore.tokenVersion) || 1) + 1;
       writeAdminAuthStore({
-        username: existingStore.username || active.username,
+        username: FIXED_ADMIN_USERNAME,
         fullName: existingStore.fullName || "ILMORA Admin",
-        passwordHash: hashPasswordScrypt(newPassword),
+        passwordHash: hashPasswordScrypt(pwdCheck.password),
+        tokenVersion: nextTokenVersion,
         createdAt: existingStore.createdAt || new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       });
-      return sendJson(req, res, 200, { ok: true, message: "Admin password updated securely." });
+      const nextSession = signAdminSessionToken(FIXED_ADMIN_USERNAME, nextTokenVersion);
+      return sendJson(req, res, 200, {
+        ok: true,
+        message: "Admin password updated securely. Previous password is now invalid.",
+        token: nextSession.token,
+        expiresAt: nextSession.expiresAt,
+      });
+    }
+
+    if (req.method === "POST" && pathname === "/api/admin/auth/recover") {
+      const clientKey = `recover:${String((req.socket && req.socket.remoteAddress) || "local")}`;
+      const limit = checkLoginRateLimit(clientKey);
+      if (!limit.allowed) {
+        return sendJson(req, res, 429, {
+          ok: false,
+          message: `Too many recovery attempts. Please wait ${limit.retryAfterSeconds}s and try again.`,
+        });
+      }
+      const auth = verifyAdminHeader(req);
+      if (!auth.ok) {
+        if (auth.status === 401 || auth.status === 403) {
+          recordFailedLoginAttempt(clientKey);
+        }
+        return sendJson(req, res, auth.status, { ok: false, message: auth.message });
+      }
+      clearLoginAttempts(clientKey);
+      const active = getEffectiveAdminCredentialRecord();
+      if (active && active.envManaged) {
+        return sendJson(req, res, 409, {
+          ok: false,
+          message: "Environment-managed Admin password must be updated via ILMORA_ADMIN_PASSWORD_HASH.",
+        });
+      }
+      const buf = await readBodyBuffer(req, MAX_JSON_BODY_BYTES);
+      const body = JSON.parse(buf.toString("utf8") || "{}");
+      const pwdCheck = validateAdminPasswordInput(body.newPassword);
+      if (!pwdCheck.ok) {
+        return sendJson(req, res, 400, { ok: false, message: pwdCheck.message });
+      }
+      if (body.confirmPassword !== undefined && String(body.confirmPassword) !== pwdCheck.password) {
+        return sendJson(req, res, 400, {
+          ok: false,
+          message: "New password confirmation does not match.",
+        });
+      }
+      const existingStore = readAdminAuthStore() || {};
+      const nextTokenVersion = Math.max(1, Number(existingStore.tokenVersion) || 1) + 1;
+      const nowIso = new Date().toISOString();
+      writeAdminAuthStore({
+        username: FIXED_ADMIN_USERNAME,
+        fullName: existingStore.fullName || "ILMORA Admin",
+        passwordHash: hashPasswordScrypt(pwdCheck.password),
+        tokenVersion: nextTokenVersion,
+        createdAt: existingStore.createdAt || nowIso,
+        updatedAt: nowIso,
+        recoveredAt: nowIso,
+      });
+      clearLoginAttempts(`login:${String((req.socket && req.socket.remoteAddress) || "local")}`);
+      return sendJson(req, res, 200, {
+        ok: true,
+        username: FIXED_ADMIN_USERNAME,
+        message: "Admin password reset securely. Sign in with your new password.",
+      });
     }
 
     // All /api/github/* routes require verified Admin secret
@@ -1115,7 +1232,7 @@ async function handleRequest(req, res) {
         const verifyHead = await fetch(apkDownloadUrl, {
           method: "HEAD",
           redirect: "manual",
-          headers: { "User-Agent": "ILMORA-Secure-Backend/1.4.0" },
+          headers: { "User-Agent": "ILMORA-Secure-Backend/1.5.0" },
         });
         if (!(verifyHead.status >= 200 && verifyHead.status < 400)) {
           return sendJson(req, res, 502, {

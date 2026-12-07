@@ -3,12 +3,16 @@ package com.example
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PersistableBundle
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.webkit.CookieManager
@@ -1145,52 +1149,67 @@ fun IlmoraRootScreen(
                         dispatchJsCallback(webViewRef, "__ilmoraOnShoppingListsSynced", res)
                       }
                     },
-                    onCheckAdminAuthStatus = { backendUrl ->
+                    onCheckLocalAdminStatus = {
                       scope.launch {
-                        val resolvedUrl =
-                          backendUrl.ifBlank { IlmoraConfigStore.loadConfig(ctx).backendBaseUrl }
-                        val res = AdminAuthClient.checkAuthStatus(resolvedUrl)
+                        val res =
+                          kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                            LocalAdminAuthManager.checkStatus(ctx)
+                          }
                         dispatchJsCallback(webViewRef, "__ilmoraOnAdminAuthStatus", res)
                       }
                     },
-                    onSetupInitialAdminAccount = { backendUrl, username, password ->
+                    onConfirmInitialAdminSetup = { confirmedSaved ->
                       scope.launch {
-                        val resolvedUrl =
-                          backendUrl.ifBlank { IlmoraConfigStore.loadConfig(ctx).backendBaseUrl }
-                        val res = AdminAuthClient.setupInitialAdmin(resolvedUrl, username, password)
-                        dispatchJsCallback(webViewRef, "__ilmoraOnAdminAuthResult", res)
-                      }
-                    },
-                    onAuthenticateAdmin = { backendUrl, username, password ->
-                      scope.launch {
-                        val resolvedUrl =
-                          backendUrl.ifBlank { IlmoraConfigStore.loadConfig(ctx).backendBaseUrl }
-                        val res = AdminAuthClient.loginAdmin(resolvedUrl, username, password)
-                        dispatchJsCallback(webViewRef, "__ilmoraOnAdminAuthResult", res)
-                      }
-                    },
-                    onChangeAdminPassword = { backendUrl, bearerToken, currentPassword, newPassword ->
-                      scope.launch {
-                        val resolvedUrl =
-                          backendUrl.ifBlank { IlmoraConfigStore.loadConfig(ctx).backendBaseUrl }
                         val res =
-                          AdminAuthClient.changePassword(
-                            resolvedUrl,
-                            bearerToken,
-                            currentPassword,
-                            newPassword,
-                          )
+                          kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                            LocalAdminAuthManager.confirmInitialSetup(ctx, confirmedSaved)
+                          }
+                        dispatchJsCallback(webViewRef, "__ilmoraOnAdminAuthResult", res)
+                      }
+                    },
+                    onAuthenticateLocalAdmin = { username, password ->
+                      scope.launch {
+                        val res =
+                          kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                            LocalAdminAuthManager.authenticate(ctx, username, password)
+                          }
+                        dispatchJsCallback(webViewRef, "__ilmoraOnAdminAuthResult", res)
+                      }
+                    },
+                    onChangeLocalAdminPassword = { sessionToken, currentPassword, newPassword, confirmPassword ->
+                      scope.launch {
+                        val res =
+                          kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                            LocalAdminAuthManager.changePassword(
+                              context = ctx,
+                              sessionToken = sessionToken,
+                              currentPassword = currentPassword,
+                              newPassword = newPassword,
+                              confirmPassword = confirmPassword,
+                            )
+                          }
                         dispatchJsCallback(webViewRef, "__ilmoraOnAdminPasswordChanged", res)
                       }
                     },
-                    onLogoutAdminSession = { backendUrl, bearerToken ->
-                      scope.launch {
-                        val resolvedUrl =
-                          backendUrl.ifBlank { IlmoraConfigStore.loadConfig(ctx).backendBaseUrl }
-                        if (resolvedUrl.isNotBlank() && bearerToken.isNotBlank()) {
-                          AdminAuthClient.logoutAdmin(resolvedUrl, bearerToken)
+                    onLogoutLocalAdminSession = { sessionToken ->
+                      LocalAdminAuthManager.logout(sessionToken)
+                    },
+                    onGenerateStrongPassword = {
+                      LocalAdminAuthManager.generateStrongPassword()
+                    },
+                    onCopySensitiveText = { label, text ->
+                      runCatching {
+                        val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        val clip = ClipData.newPlainText(label.ifBlank { "ILMORA Credential" }, text)
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                          clip.description.extras =
+                            PersistableBundle().apply {
+                              putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+                            }
                         }
-                      }
+                        cm.setPrimaryClip(clip)
+                        true
+                      }.getOrDefault(false)
                     },
                     onFetchGitHubControlCenter = { owner, repo ->
                       scope.launch {
@@ -1771,11 +1790,13 @@ class IlmoraAndroidBridge(
   private val onRemindUpdateLater: (versionCode: Int) -> Unit,
   private val onAskSmartShopAssistant: (requestJson: String) -> Unit,
   private val onSyncCustomerShoppingLists: (requestJson: String) -> Unit,
-  private val onCheckAdminAuthStatus: (backendUrl: String) -> Unit,
-  private val onSetupInitialAdminAccount: (backendUrl: String, username: String, password: String) -> Unit,
-  private val onAuthenticateAdmin: (backendUrl: String, username: String, password: String) -> Unit,
-  private val onChangeAdminPassword: (backendUrl: String, bearerToken: String, currentPassword: String, newPassword: String) -> Unit,
-  private val onLogoutAdminSession: (backendUrl: String, bearerToken: String) -> Unit,
+  private val onCheckLocalAdminStatus: () -> Unit,
+  private val onConfirmInitialAdminSetup: (confirmedSaved: Boolean) -> Unit,
+  private val onAuthenticateLocalAdmin: (username: String, password: String) -> Unit,
+  private val onChangeLocalAdminPassword: (sessionToken: String, currentPassword: String, newPassword: String, confirmPassword: String) -> Unit,
+  private val onLogoutLocalAdminSession: (sessionToken: String) -> Unit,
+  private val onGenerateStrongPassword: () -> String,
+  private val onCopySensitiveText: (label: String, text: String) -> Boolean,
   private val onFetchGitHubControlCenter: (owner: String, repo: String) -> Unit,
   private val onFetchGitHubCommitDetail: (owner: String, repo: String, sha: String) -> Unit,
   private val onFetchGitHubContents: (owner: String, repo: String, path: String, branch: String) -> Unit,
@@ -1923,34 +1944,40 @@ class IlmoraAndroidBridge(
   }
 
   @JavascriptInterface
-  fun checkAdminAuthStatus(backendUrl: String) {
-    onCheckAdminAuthStatus(backendUrl)
+  fun checkLocalAdminStatus() {
+    onCheckLocalAdminStatus()
   }
 
   @JavascriptInterface
-  fun setupInitialAdminAccount(backendUrl: String, username: String, password: String) {
-    onSetupInitialAdminAccount(backendUrl, username, password)
+  fun confirmInitialAdminSetup(confirmedSaved: Boolean) {
+    onConfirmInitialAdminSetup(confirmedSaved)
   }
 
   @JavascriptInterface
-  fun authenticateAdmin(backendUrl: String, username: String, password: String) {
-    onAuthenticateAdmin(backendUrl, username, password)
+  fun authenticateLocalAdmin(username: String, password: String) {
+    onAuthenticateLocalAdmin(username, password)
   }
 
   @JavascriptInterface
-  fun changeAdminPassword(
-    backendUrl: String,
-    bearerToken: String,
+  fun changeLocalAdminPassword(
+    sessionToken: String,
     currentPassword: String,
     newPassword: String,
+    confirmPassword: String,
   ) {
-    onChangeAdminPassword(backendUrl, bearerToken, currentPassword, newPassword)
+    onChangeLocalAdminPassword(sessionToken, currentPassword, newPassword, confirmPassword)
   }
 
   @JavascriptInterface
-  fun logoutAdminSession(backendUrl: String, bearerToken: String) {
-    onLogoutAdminSession(backendUrl, bearerToken)
+  fun logoutLocalAdminSession(sessionToken: String) {
+    onLogoutLocalAdminSession(sessionToken)
   }
+
+  @JavascriptInterface
+  fun generateStrongAdminPassword(): String = onGenerateStrongPassword()
+
+  @JavascriptInterface
+  fun copySensitiveText(label: String, text: String): Boolean = onCopySensitiveText(label, text)
 
   @JavascriptInterface
   fun fetchGitHubControlCenter(owner: String, repo: String) {

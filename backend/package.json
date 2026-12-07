@@ -1,6 +1,6 @@
 {
   "name": "ilmora-github-release-backend",
-  "version": "1.2.0",
+  "version": "1.5.0",
   "private": true,
   "description": "Secure backend proxy for ILMORA Technologies GitHub Control Center, controlled repository commits, APK release publishing, and verified update feeds.",
   "main": "server.js",

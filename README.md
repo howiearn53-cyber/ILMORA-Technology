@@ -2,7 +2,7 @@
 
 Official production platform for **ILMORA** (Makli delivery operations), combining a native **Android Kotlin + Jetpack Compose** host application, a self-contained bilingual **Web Application** (`index.html`), and a **Node.js HTTPS Backend** for Admin authentication, cross-device customer shopping-list sync, GitHub Control Center operations, and APK release publishing.
 
-- **Official Repository**: `https://github.com/howiearn53-cyber/ilmora-technologies`
+- **Official Repository**: `https://github.com/howiearn53-cyber/ILMORA-Technology`
 - **Android Application ID (`packageName`)**: `com.aistudio.ilmora.kxmpzq` (Kotlin namespace: `com.example`)
 
 ---
@@ -11,9 +11,9 @@ Official production platform for **ILMORA** (Makli delivery operations), combini
 
 | Component | Version Identifier | Source of Truth | Notes |
 | --- | --- | --- | --- |
-| **Web Application** | `1.4.0` | `web-dist/index.html`, `app/src/main/assets/index.html`, `backend/package.json` | Single-file HTML/JS storefront, Rider portal, and Admin Command Center |
-| **Android APK (`versionName`)** | `1.4.0` | `app/build.gradle.kts`, `APK/version.json`, `ILMORA/Release/release.json` | Human-readable release version shipped in the Android package |
-| **Android APK (`versionCode`)** | `5` | `app/build.gradle.kts` (`versionCode = 5`) | Monotonic integer build number enforced for safe in-app upgrades |
+| **Web Application** | `1.6.0` | `web-dist/index.html`, `app/src/main/assets/index.html` | Single-file HTML/JS storefront, Rider portal, and Admin Command Center |
+| **Android APK (`versionName`)** | `1.6.0` | `app/build.gradle.kts`, `APK/version.json`, `ILMORA/Release/release.json` | Human-readable release version shipped in the Android package |
+| **Android APK (`versionCode`)** | `7` | `app/build.gradle.kts` (`versionCode = 7`) | Monotonic integer build number enforced for safe in-app upgrades |
 
 > Always increment `versionCode` in `app/build.gradle.kts` on every Android APK release; Web App UI/assets (`web-dist/index.html`) can be deployed independently or bundled inside the next APK build.
 
@@ -34,10 +34,12 @@ Official production platform for **ILMORA** (Makli delivery operations), combini
 - Confirmed / Active / Completed delivery queue filters, route optimization and Google Maps navigation handoff (`openExternalNavigation`), COD collection verification with discrepancy detection, cash/digital settlement submission with Android Photo Picker receipt attachment (`MediaCaptureHelper.kt`), and foreground duty GPS tracking (`RiderTrackingService.kt`).
 
 ### 3. Admin Command Center
-- **Backend-Verified Admin Authentication**: Admin login verifies over HTTPS against `/api/admin/auth/*` using salted `scrypt` password hashes and short-lived HMAC-SHA256 `Authorization: Bearer` tokens stored strictly in runtime memory (never in `localStorage`, APK assets, or source files).
+- **Fixed Admin Account & Device-Local Android Keystore Authentication**: Admin username is fixed to `admin` (read-only) and runs **100% locally on the device** with zero external server, Firebase, OTP, or GitHub dependency (`LocalAdminAuthManager.kt`). On first setup, a cryptographically strong 16-character random password (uppercase, lowercase, numbers, special characters) is generated via `SecureRandom`, displayed clearly with **Copy** and **Show/Hide** controls, and requires explicit confirmation before saving as a salted `PBKDF2WithHmacSHA256` hash (`120,000` iterations) inside **Android Keystore AES-256-GCM** encrypted storage. Stored credentials persist across APK updates and migrations.
+- **Optional Password Management & Role Separation**: **Admin Settings → Security → Change Admin Password** lets the Admin rotate passwords anytime (`Current Password`, `New Password`, `Confirm New Password`), immediately invalidating the old password and older session tokens without touching Rider credentials.
+- **Device-Local Limitation**: Admin authentication and password changes are strictly device-local and do **not** automatically sync across multiple devices.
 - **Operational & BI Suites**: Executive / Operations / Analytics workspace modes, Global Search, Notification Center, Order Dispatch, Customer Directory & Feedback moderation, Product/Inventory/Warehouse transfers, Rider Accounts & Live Map, Audit Trail, and JSON Backup & Restore.
 - **Financial Ledger & Accounting**: Double-entry Chart of Accounts, 9 operating expense categories, supplier purchases, opening balances, COD discrepancy review, rider cash/digital settlements, daily closing, journal reversals, and 15 CSV-exportable financial reports.
-- **Technology Center**: Public GitHub Control Center (`GitHubControlClient.kt`), App Update Management, stable release pinning (`APK/version.json` with `"rollback": true`), and HTTPS backend integration for controlled file commits and APK release publishing.
+- **Technology Center**: Public GitHub Control Center (`GitHubControlClient.kt`), App Update Management, stable release pinning (`APK/version.json` with `"rollback": true`), and optional HTTPS backend integration for controlled file commits and APK release publishing.
 
 ---
 
@@ -45,10 +47,10 @@ Official production platform for **ILMORA** (Makli delivery operations), combini
 
 1. **No Hardcoded Admin Passwords or Secrets**:
    - No Admin password, `GITHUB_TOKEN`, or `ILMORA_ADMIN_SECRET` is stored in `index.html`, `web-dist/`, Kotlin source files, `strings.xml`, `AndroidManifest.xml`, or repository documentation.
-2. **Backend-Only Sensitive Credentials**:
-   - `GITHUB_TOKEN` and `ILMORA_ADMIN_SECRET` live strictly in backend environment variables (`.env` on your deployed server or cloud Secret Manager).
-   - Admin account passwords are stored exclusively server-side as salted `scrypt` hashes (`ILMORA_ADMIN_PASSWORD_HASH` env variable or atomic `backend/data/admin_auth.json` initialized via one-time HTTPS setup and excluded from Git).
-   - Active Admin Bearer tokens (`ui.adminAuthToken`) and backend secrets (`ui.adminBackendSecret`) remain in volatile session memory only and are wiped immediately on logout.
+2. **Local Keystore Admin Storage & Backend-Only Publishing Secrets**:
+   - Local Admin authentication stores only salted `PBKDF2WithHmacSHA256` hashes encrypted with Android Keystore AES-256-GCM (`ilmora_local_admin_auth_v1`) — never plaintext passwords.
+   - `GITHUB_TOKEN` and `ILMORA_ADMIN_SECRET` live strictly in backend environment variables (`.env` on your deployed server or cloud Secret Manager) for optional GitHub release publishing.
+   - Active Admin session tokens (`ui.adminAuthToken`) and backend secrets (`ui.adminBackendSecret`) remain in volatile session memory only and are wiped immediately on logout.
 3. **Critical File Protection & Least Privilege**:
    - Remote GitHub commits via the backend explicitly block protected paths (`.git/**`, `*.jks`, `*.keystore`, `debug.keystore`, `.env*`, `local.properties`, `google-services.json`, `signingConfigs`).
    - Android uses zero-permission Photo Picker media selection (`PickVisualMedia`) and requests only permissions required for delivery GPS, foreground rider tracking, notifications, and verified APK installation (`usesCleartextTraffic="false"`).
@@ -67,12 +69,11 @@ Copy `backend/.env.example` to `backend/.env` (never commit `.env`) or configure
 | --- | --- | --- |
 | `PORT` | Optional | Listening port (defaults to `8787`) |
 | `GITHUB_OWNER` | Yes | `howiearn53-cyber` |
-| `GITHUB_REPO` | Yes | `ilmora-technologies` |
+| `GITHUB_REPO` | Yes | `ILMORA-Technology` |
 | `GITHUB_DEFAULT_BRANCH` | Optional | Target branch (defaults to `main`) |
-| `GITHUB_TOKEN` | Yes (for GitHub writes) | Fine-grained GitHub PAT scoped only to `howiearn53-cyber/ilmora-technologies` (`Contents: Read & Write`, `Metadata: Read`, `Actions: Read`) |
-| `ILMORA_ADMIN_SECRET` | Yes (for GitHub writes) | Strong random secret authorizing `/api/github/*` write/release routes via `X-Ilmora-Admin-Secret` |
-| `ILMORA_ADMIN_USERNAME` | Optional | Default Admin username hint (defaults to `ilmora_admin`) |
-| `ILMORA_ADMIN_PASSWORD_HASH` | Recommended | Pre-hashed `scrypt$<saltHex>$<hashHex>` Admin password. If omitted on first boot, `/api/admin/auth/setup` allows a single one-time Admin initialization from the Admin Sign-In modal before locking permanently. |
+| `GITHUB_TOKEN` | Yes (for GitHub writes) | Fine-grained GitHub PAT scoped only to `howiearn53-cyber/ILMORA-Technology` (`Contents: Read & Write`, `Metadata: Read`, `Actions: Read`) |
+| `ILMORA_ADMIN_SECRET` | Yes (for GitHub writes & recovery) | Strong random secret authorizing `/api/github/*` write/release routes and `/api/admin/auth/recover` via `X-Ilmora-Admin-Secret` |
+| `ILMORA_ADMIN_PASSWORD_HASH` | Optional (if pre-seeding) | Pre-hashed `scrypt$<saltHex>$<hashHex>` Admin password for fixed username `admin`. If omitted on first boot, `/api/admin/auth/setup` allows a single one-time password setup from the Admin Sign-In screen before locking permanently. |
 | `ILMORA_ADMIN_SESSION_SECRET` | Recommended | Dedicated secret used to sign Admin `Bearer` session tokens (`8h` TTL) |
 | `EXPECTED_PACKAGE_ID` | Yes | `com.aistudio.ilmora.kxmpzq` |
 | `EXPECTED_SIGNING_SHA256` | Recommended | Expected signing certificate SHA-256 fingerprint |
@@ -87,14 +88,14 @@ cp .env.example .env
 npm start
 ```
 
-Deploy behind **HTTPS**, then enter your `https://...` backend URL inside the Staff Sign-In modal (for Admin authentication) and **Admin -> Technology Center -> Backend & Service Config** (for cross-device sync and release management).
+Deploy `/backend` behind **HTTPS**, then configure `ILMORA_BACKEND_BASE_URL` in your AI Studio Secrets / `.env` at build time so Admin authentication connects automatically without requiring manual URL entry on sign-in.
 
 ---
 
 ## GitHub Releases & Android APK Update Configuration
 
 ### Release Pipeline (`.github/workflows/ilmora-release.yml`)
-- Triggered manually via GitHub Actions or on pushing a `v*` tag (e.g., `v1.4.0`).
+- Triggered manually via GitHub Actions or on pushing a `v*` tag (e.g., `v1.5.0`).
 - Verifies `applicationId == com.aistudio.ilmora.kxmpzq`, semver `versionName`, strictly increasing `versionCode`, and runs JVM/Robolectric tests (`:app:testDebugUnitTest`).
 - Signs the APK using temporary runner keystore decoding, verifies signatures with `apksigner`, computes SHA-256 checksums, and pauses at the protected **`ilmora-production`** GitHub Environment for Admin reviewer approval before publishing to GitHub Releases.
 
@@ -107,7 +108,7 @@ Deploy behind **HTTPS**, then enter your `https://...` backend URL inside the St
 > Never commit `.keystore`, `.jks`, `.env`, passwords, or tokens to Git.
 
 ### In-App Update Verification (`UpdateManager.kt`)
-- Checks `APK/version.json` and GitHub Releases (`https://api.github.com/repos/howiearn53-cyber/ilmora-technologies/releases/latest`) every 12 hours via `WorkManager` (`UpdateCheckWorker.kt`) and manually via **Customer Menu (`⋮`) -> App Update**.
+- Checks `APK/version.json` and GitHub Releases (`https://api.github.com/repos/howiearn53-cyber/ILMORA-Technology/releases/latest`) every 12 hours via `WorkManager` (`UpdateCheckWorker.kt`) and manually via **Customer Menu (`⋮`) -> App Update**.
 - Enforces **HTTPS-only** manifest and APK URLs, `packageName == com.aistudio.ilmora.kxmpzq`, strictly higher `versionCode`, full **SHA-256** checksum match, and matching **signing certificate fingerprint** before launching Android's package installer.
 
 ---
