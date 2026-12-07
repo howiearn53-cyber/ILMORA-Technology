@@ -2,6 +2,7 @@
 
 Official repository: `https://github.com/howiearn53-cyber/ilmora-technologies`
 Android Application ID (`packageName`): `com.aistudio.ilmora.kxmpzq`
+Current Android APK Release: `versionName = "1.4.0"`, `versionCode = 5` (Companion Web App: `1.4.0`)
 
 ## Folder Structure
 
@@ -15,7 +16,7 @@ Android Application ID (`packageName`): `com.aistudio.ilmora.kxmpzq`
 1. **Automated Build & Verification (`.github/workflows/ilmora-release.yml`)**
    - Triggers manually via **Actions -> ILMORA Production APK Release -> Run workflow** or automatically on pushing a `v*` Git tag (`v1.3.1`, `v1.4.0`, etc.).
    - Validates `applicationId == com.aistudio.ilmora.kxmpzq`, valid semver `versionName`, and strictly increasing `versionCode` (blocks duplicate/lower builds).
-   - Executes unit & Robolectric verification (`./gradlew :app:testDebugUnitTest`).
+   - Executes unit & Robolectric verification (`gradle :app:testDebugUnitTest`).
    - Decodes the signing keystore into temporary runner storage, signs the APK with APK Signature Scheme v1/v2/v3, runs `apksigner verify` and `aapt2 dump badging`, and computes exact `sha256`, `apkSizeBytes`, and `signingSha256`.
 
 2. **Admin Approval Gate (`ilmora-production` Environment)**
@@ -37,6 +38,6 @@ Android Application ID (`packageName`): `com.aistudio.ilmora.kxmpzq`
 4. **Customer Automatic & Manual Updates**
    - **Automatic Background Check**: Android `WorkManager` (`UpdateCheckWorker`) checks every 12 hours when connected (`NetworkType.CONNECTED`) and battery is not low, plus on app launch and connectivity recovery.
    - **Notifications**: Posts a single deduplicated Android notification per version when `POST_NOTIFICATIONS` is permitted.
-   - **Manual Check**: Available in **Customer Profile -> Check for Updates** and **Settings -> App Version & Updates**.
+   - **Manual Check**: Available in **Customer Menu (`⋮`) -> App Update** (and for staff diagnostics inside **Admin -> Technology Center -> App Update Management**).
    - **Security Enforcement**: Fails closed unless the APK URL is HTTPS, `sha256` matches, `packageName == com.aistudio.ilmora.kxmpzq`, `versionCode` is strictly higher than the installed build, and the signing certificate matches the installed ILMORA signature.
    - **Admin Rollback**: From **Admin -> Technology Center -> App Update Management**, Admin can click **Pin Metadata** to update `APK/version.json` with `"rollback": true` targeting a prior release so users on older versions stop updating to a recalled release.

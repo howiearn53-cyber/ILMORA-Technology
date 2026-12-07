@@ -11,6 +11,12 @@ const GITHUB_REPO = validateGitHubSegment(process.env.GITHUB_REPO || "ilmora-tec
 const GITHUB_DEFAULT_BRANCH = (process.env.GITHUB_DEFAULT_BRANCH || "main").trim();
 const GITHUB_TOKEN = (process.env.GITHUB_TOKEN || "").trim();
 const ILMORA_ADMIN_SECRET = (process.env.ILMORA_ADMIN_SECRET || "").trim();
+const ILMORA_ADMIN_USERNAME = (process.env.ILMORA_ADMIN_USERNAME || "ilmora_admin").trim();
+const ILMORA_ADMIN_PASSWORD_HASH = (process.env.ILMORA_ADMIN_PASSWORD_HASH || "").trim();
+const ADMIN_SESSION_SIGNING_KEY = (process.env.ILMORA_ADMIN_SESSION_SECRET || "").trim()
+  ? crypto.createHash("sha256").update(process.env.ILMORA_ADMIN_SESSION_SECRET).digest()
+  : crypto.randomBytes(32);
+const ADMIN_TOKEN_TTL_MS = 8 * 60 * 60 * 1000;
 const EXPECTED_PACKAGE_ID = (process.env.EXPECTED_PACKAGE_ID || "com.aistudio.ilmora.kxmpzq").trim();
 const EXPECTED_SIGNING_SHA256 = (process.env.EXPECTED_SIGNING_SHA256 || "").trim().toUpperCase();
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || "")
@@ -22,8 +28,11 @@ const DATA_DIR = path.resolve(__dirname, "data");
 const RELEASES_FILE = path.join(DATA_DIR, "releases.json");
 const TELEMETRY_FILE = path.join(DATA_DIR, "telemetry.json");
 const SHOPPING_LISTS_FILE = path.join(DATA_DIR, "shopping_lists.json");
+const ADMIN_AUTH_FILE = path.join(DATA_DIR, "admin_auth.json");
 const MAX_JSON_BODY_BYTES = 2 * 1024 * 1024; // 2 MB for file commits & JSON calls
 const MAX_APK_UPLOAD_BYTES = 120 * 1024 * 1024; // 120 MB APK binary cap
+const revokedAdminSessionIds = new Set();
+const adminLoginAttempts = new Map();
 
 // Critical repository files blocked from automated in-app writes
 const PROTECTED_PATH_PATTERNS = [
@@ -165,6 +174,145 @@ function writeShoppingListsStore(obj) {
   fs.renameSync(tmp, SHOPPING_LISTS_FILE);
 }
 
+function hashPasswordScrypt(password) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(String(password || ""), salt, 64).toString("hex");
+  return `scrypt$${salt}$${derived}`;
+}
+
+function verifyPasswordScrypt(password, storedHash) {
+  const parts = String(storedHash || "").split("$");
+  if (parts.length !== 3 || parts[0] !== "scrypt" || !parts[1] || !parts[2]) {
+    return false;
+  }
+  const expectedBuf = Buffer.from(parts[2], "hex");
+  const derivedBuf = crypto.scryptSync(String(password || ""), parts[1], 64);
+  if (expectedBuf.length !== derivedBuf.length || expectedBuf.length === 0) {
+    return false;
+  }
+  return crypto.timingSafeEqual(expectedBuf, derivedBuf);
+}
+
+function readAdminAuthStore() {
+  ensureDataFiles();
+  if (!fs.existsSync(ADMIN_AUTH_FILE)) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(fs.readFileSync(ADMIN_AUTH_FILE, "utf8"));
+    return parsed && parsed.passwordHash ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeAdminAuthStore(obj) {
+  ensureDataFiles();
+  const tmp = `${ADMIN_AUTH_FILE}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2));
+  fs.renameSync(tmp, ADMIN_AUTH_FILE);
+}
+
+function getEffectiveAdminCredentialRecord() {
+  if (ILMORA_ADMIN_PASSWORD_HASH.startsWith("scrypt$")) {
+    return {
+      username: ILMORA_ADMIN_USERNAME,
+      fullName: "ILMORA Admin",
+      passwordHash: ILMORA_ADMIN_PASSWORD_HASH,
+      envManaged: true,
+    };
+  }
+  const stored = readAdminAuthStore();
+  if (stored && stored.passwordHash) {
+    return {
+      username: stored.username || ILMORA_ADMIN_USERNAME,
+      fullName: stored.fullName || "ILMORA Admin",
+      passwordHash: stored.passwordHash,
+      envManaged: false,
+    };
+  }
+  return null;
+}
+
+function signAdminSessionToken(username) {
+  const now = Date.now();
+  const payload = {
+    sub: String(username || ILMORA_ADMIN_USERNAME),
+    role: "admin",
+    jti: crypto.randomBytes(16).toString("hex"),
+    iat: now,
+    exp: now + ADMIN_TOKEN_TTL_MS,
+  };
+  const payloadB64 = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const sigB64 = crypto
+    .createHmac("sha256", ADMIN_SESSION_SIGNING_KEY)
+    .update(payloadB64)
+    .digest("base64url");
+  return { token: `${payloadB64}.${sigB64}`, expiresAt: new Date(payload.exp).toISOString(), payload };
+}
+
+function verifyAdminBearerToken(req) {
+  const authHeader = String(req.headers.authorization || "").trim();
+  if (!authHeader.startsWith("Bearer ")) {
+    return { ok: false, status: 401, message: "Missing Admin Authorization Bearer token." };
+  }
+  const token = authHeader.slice(7).trim();
+  const parts = token.split(".");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) {
+    return { ok: false, status: 401, message: "Invalid Admin session token format." };
+  }
+  const expectedSig = crypto
+    .createHmac("sha256", ADMIN_SESSION_SIGNING_KEY)
+    .update(parts[0])
+    .digest("base64url");
+  const expectedBuf = Buffer.from(expectedSig, "utf8");
+  const providedBuf = Buffer.from(parts[1], "utf8");
+  if (expectedBuf.length !== providedBuf.length || !crypto.timingSafeEqual(expectedBuf, providedBuf)) {
+    return { ok: false, status: 401, message: "Invalid Admin session token signature." };
+  }
+  try {
+    const payload = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+    if (!payload || payload.role !== "admin" || !payload.jti || !payload.exp) {
+      return { ok: false, status: 401, message: "Invalid Admin session claims." };
+    }
+    if (Date.now() > Number(payload.exp)) {
+      return { ok: false, status: 401, message: "Admin session expired. Please sign in again." };
+    }
+    if (revokedAdminSessionIds.has(payload.jti)) {
+      return { ok: false, status: 401, message: "Admin session has been signed out." };
+    }
+    return { ok: true, payload };
+  } catch {
+    return { ok: false, status: 401, message: "Malformed Admin session payload." };
+  }
+}
+
+function checkLoginRateLimit(key) {
+  const now = Date.now();
+  const entry = adminLoginAttempts.get(key);
+  if (!entry || now - entry.windowStart > 5 * 60 * 1000) {
+    return { allowed: true };
+  }
+  if (entry.count >= 10) {
+    return { allowed: false, retryAfterMs: 5 * 60 * 1000 - (now - entry.windowStart) };
+  }
+  return { allowed: true };
+}
+
+function recordFailedLoginAttempt(key) {
+  const now = Date.now();
+  const entry = adminLoginAttempts.get(key);
+  if (!entry || now - entry.windowStart > 5 * 60 * 1000) {
+    adminLoginAttempts.set(key, { count: 1, windowStart: now });
+  } else {
+    entry.count += 1;
+  }
+}
+
+function clearLoginAttempts(key) {
+  adminLoginAttempts.delete(key);
+}
+
 function mergeCustomerShoppingLists(remoteLists, clientLists, deletedIds) {
   const deletedSet = new Set((Array.isArray(deletedIds) ? deletedIds : []).map((id) => String(id || "")));
   const byId = new Map();
@@ -198,7 +346,7 @@ function applyCors(req, res) {
     res.setHeader("Vary", "Origin");
     res.setHeader(
       "Access-Control-Allow-Headers",
-      "Content-Type, X-Ilmora-Admin-Secret, X-Ilmora-Version-Name, X-Ilmora-Version-Code, X-Ilmora-Release-Tag, X-Ilmora-Release-Title, X-Ilmora-Release-Notes, X-Ilmora-Importance, X-Ilmora-Mandatory, X-Ilmora-Min-Version, X-Ilmora-Expected-Sha256, X-Ilmora-Package-Id, X-Ilmora-Signing-Sha256, X-Ilmora-Apk-Filename, X-Ilmora-Admin-Id"
+      "Content-Type, Authorization, X-Ilmora-Admin-Secret, X-Ilmora-Version-Name, X-Ilmora-Version-Code, X-Ilmora-Release-Tag, X-Ilmora-Release-Title, X-Ilmora-Release-Notes, X-Ilmora-Importance, X-Ilmora-Mandatory, X-Ilmora-Min-Version, X-Ilmora-Expected-Sha256, X-Ilmora-Package-Id, X-Ilmora-Signing-Sha256, X-Ilmora-Apk-Filename, X-Ilmora-Admin-Id"
     );
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   }
@@ -502,6 +650,171 @@ async function handleRequest(req, res) {
       });
     }
 
+    if (req.method === "GET" && pathname === "/api/admin/auth/status") {
+      const active = getEffectiveAdminCredentialRecord();
+      return sendJson(req, res, 200, {
+        ok: true,
+        configured: true,
+        initialized: Boolean(active),
+        setupRequired: !active,
+        envManaged: Boolean(active && active.envManaged),
+        usernameHint: active ? active.username : ILMORA_ADMIN_USERNAME,
+      });
+    }
+
+    if (req.method === "POST" && pathname === "/api/admin/auth/setup") {
+      const existing = getEffectiveAdminCredentialRecord();
+      if (existing) {
+        return sendJson(req, res, 409, {
+          ok: false,
+          message: existing.envManaged
+            ? "Admin credentials are managed via server environment variables."
+            : "Admin account has already been initialized.",
+        });
+      }
+      const buf = await readBodyBuffer(req, MAX_JSON_BODY_BYTES);
+      const body = JSON.parse(buf.toString("utf8") || "{}");
+      const rawUser = String(body.username || ILMORA_ADMIN_USERNAME).trim();
+      const cleanUser = /^[A-Za-z0-9._-]{3,40}$/.test(rawUser) ? rawUser : "";
+      const password = String(body.password || "");
+      if (!cleanUser) {
+        return sendJson(req, res, 400, {
+          ok: false,
+          message: "Admin username must be 3-40 alphanumeric, dot, underscore, or hyphen characters.",
+        });
+      }
+      if (password.length < 8) {
+        return sendJson(req, res, 400, {
+          ok: false,
+          message: "Admin password must be at least 8 characters long.",
+        });
+      }
+      const nowIso = new Date().toISOString();
+      const record = {
+        username: cleanUser,
+        fullName: "ILMORA Admin",
+        passwordHash: hashPasswordScrypt(password),
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      writeAdminAuthStore(record);
+      const session = signAdminSessionToken(cleanUser);
+      return sendJson(req, res, 201, {
+        ok: true,
+        username: cleanUser,
+        fullName: record.fullName,
+        role: "admin",
+        token: session.token,
+        expiresAt: session.expiresAt,
+      });
+    }
+
+    if (req.method === "POST" && pathname === "/api/admin/auth/login") {
+      const clientKey = String((req.socket && req.socket.remoteAddress) || "local");
+      const limit = checkLoginRateLimit(clientKey);
+      if (!limit.allowed) {
+        return sendJson(req, res, 429, {
+          ok: false,
+          message: "Too many failed Admin login attempts. Please wait a few minutes and try again.",
+        });
+      }
+      const active = getEffectiveAdminCredentialRecord();
+      if (!active) {
+        return sendJson(req, res, 409, {
+          ok: false,
+          setupRequired: true,
+          message: "Admin account is not initialized yet. Complete first-run Admin setup.",
+        });
+      }
+      const buf = await readBodyBuffer(req, MAX_JSON_BODY_BYTES);
+      const body = JSON.parse(buf.toString("utf8") || "{}");
+      const providedUser = String(body.username || active.username).trim();
+      const password = String(body.password || "");
+      if (
+        !password ||
+        providedUser.toLowerCase() !== active.username.toLowerCase() ||
+        !verifyPasswordScrypt(password, active.passwordHash)
+      ) {
+        recordFailedLoginAttempt(clientKey);
+        return sendJson(req, res, 401, {
+          ok: false,
+          message: "Invalid Admin username or password.",
+        });
+      }
+      clearLoginAttempts(clientKey);
+      const session = signAdminSessionToken(active.username);
+      return sendJson(req, res, 200, {
+        ok: true,
+        username: active.username,
+        fullName: active.fullName,
+        role: "admin",
+        token: session.token,
+        expiresAt: session.expiresAt,
+      });
+    }
+
+    if (req.method === "GET" && pathname === "/api/admin/auth/session") {
+      const verified = verifyAdminBearerToken(req);
+      if (!verified.ok) {
+        return sendJson(req, res, verified.status, { ok: false, message: verified.message });
+      }
+      return sendJson(req, res, 200, {
+        ok: true,
+        authenticated: true,
+        username: verified.payload.sub,
+        role: verified.payload.role,
+        expiresAt: new Date(verified.payload.exp).toISOString(),
+      });
+    }
+
+    if (req.method === "POST" && pathname === "/api/admin/auth/logout") {
+      const verified = verifyAdminBearerToken(req);
+      if (verified.ok && verified.payload && verified.payload.jti) {
+        revokedAdminSessionIds.add(verified.payload.jti);
+        if (revokedAdminSessionIds.size > 500) {
+          const oldest = revokedAdminSessionIds.values().next().value;
+          revokedAdminSessionIds.delete(oldest);
+        }
+      }
+      return sendJson(req, res, 200, { ok: true });
+    }
+
+    if (req.method === "POST" && pathname === "/api/admin/auth/change-password") {
+      const verified = verifyAdminBearerToken(req);
+      if (!verified.ok) {
+        return sendJson(req, res, verified.status, { ok: false, message: verified.message });
+      }
+      const active = getEffectiveAdminCredentialRecord();
+      if (!active || active.envManaged) {
+        return sendJson(req, res, 409, {
+          ok: false,
+          message: "Environment-managed Admin password must be updated via ILMORA_ADMIN_PASSWORD_HASH.",
+        });
+      }
+      const buf = await readBodyBuffer(req, MAX_JSON_BODY_BYTES);
+      const body = JSON.parse(buf.toString("utf8") || "{}");
+      const currentPassword = String(body.currentPassword || "");
+      const newPassword = String(body.newPassword || "");
+      if (!verifyPasswordScrypt(currentPassword, active.passwordHash)) {
+        return sendJson(req, res, 403, { ok: false, message: "Current password is incorrect." });
+      }
+      if (newPassword.length < 8) {
+        return sendJson(req, res, 400, {
+          ok: false,
+          message: "New Admin password must be at least 8 characters long.",
+        });
+      }
+      const existingStore = readAdminAuthStore() || {};
+      writeAdminAuthStore({
+        username: existingStore.username || active.username,
+        fullName: existingStore.fullName || "ILMORA Admin",
+        passwordHash: hashPasswordScrypt(newPassword),
+        createdAt: existingStore.createdAt || new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
+      return sendJson(req, res, 200, { ok: true, message: "Admin password updated securely." });
+    }
+
     // All /api/github/* routes require verified Admin secret
     if (pathname.startsWith("/api/github/")) {
       const auth = verifyAdminHeader(req);
@@ -802,7 +1115,7 @@ async function handleRequest(req, res) {
         const verifyHead = await fetch(apkDownloadUrl, {
           method: "HEAD",
           redirect: "manual",
-          headers: { "User-Agent": "ILMORA-Secure-Backend/1.3.0" },
+          headers: { "User-Agent": "ILMORA-Secure-Backend/1.4.0" },
         });
         if (!(verifyHead.status >= 200 && verifyHead.status < 400)) {
           return sendJson(req, res, 502, {
@@ -853,4 +1166,6 @@ module.exports = {
   isProtectedRepoPath,
   verifyApkBufferBasics,
   sha256Hex,
+  hashPasswordScrypt,
+  verifyPasswordScrypt,
 };

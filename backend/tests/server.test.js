@@ -132,3 +132,86 @@ test("syncs customer shopping lists across devices and enforces account authHash
   }
 });
 
+test("supports first-run scrypt Admin setup, Bearer login, password change, and logout revocation", async () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const authFile = path.join(__dirname, "..", "data", "admin_auth.json");
+  const prevRaw = fs.existsSync(authFile) ? fs.readFileSync(authFile, "utf8") : null;
+  if (fs.existsSync(authFile)) fs.unlinkSync(authFile);
+  try {
+    const statusBefore = await invokeHandler("GET", "/api/admin/auth/status");
+    assert.equal(statusBefore.status, 200);
+    assert.equal(statusBefore.json.setupRequired, true);
+
+    const setupRes = await invokeHandler("POST", "/api/admin/auth/setup", {
+      username: "ilmora_admin",
+      password: "InitialStrongPassword!1",
+    });
+    assert.equal(setupRes.status, 201);
+    assert.equal(setupRes.json.ok, true);
+    assert.ok(setupRes.json.token);
+
+    const secondSetup = await invokeHandler("POST", "/api/admin/auth/setup", {
+      username: "other_admin",
+      password: "AnotherPassword!2",
+    });
+    assert.equal(secondSetup.status, 409);
+
+    const badLogin = await invokeHandler("POST", "/api/admin/auth/login", {
+      username: "ilmora_admin",
+      password: "WrongPassword!9",
+    });
+    assert.equal(badLogin.status, 401);
+
+    const goodLogin = await invokeHandler("POST", "/api/admin/auth/login", {
+      username: "ilmora_admin",
+      password: "InitialStrongPassword!1",
+    });
+    assert.equal(goodLogin.status, 200);
+    assert.equal(goodLogin.json.ok, true);
+    const token = goodLogin.json.token;
+
+    const sessionOk = await invokeHandler("GET", "/api/admin/auth/session", null, {
+      authorization: `Bearer ${token}`,
+    });
+    assert.equal(sessionOk.status, 200);
+    assert.equal(sessionOk.json.authenticated, true);
+
+    const changeRes = await invokeHandler(
+      "POST",
+      "/api/admin/auth/change-password",
+      {
+        currentPassword: "InitialStrongPassword!1",
+        newPassword: "RotatedStrongPassword!2",
+      },
+      { authorization: `Bearer ${token}` }
+    );
+    assert.equal(changeRes.status, 200);
+    assert.equal(changeRes.json.ok, true);
+
+    const rotatedLogin = await invokeHandler("POST", "/api/admin/auth/login", {
+      username: "ilmora_admin",
+      password: "RotatedStrongPassword!2",
+    });
+    assert.equal(rotatedLogin.status, 200);
+    assert.equal(rotatedLogin.json.ok, true);
+
+    const logoutRes = await invokeHandler("POST", "/api/admin/auth/logout", {}, {
+      authorization: `Bearer ${token}`,
+    });
+    assert.equal(logoutRes.status, 200);
+
+    const sessionAfterLogout = await invokeHandler("GET", "/api/admin/auth/session", null, {
+      authorization: `Bearer ${token}`,
+    });
+    assert.equal(sessionAfterLogout.status, 401);
+  } finally {
+    if (prevRaw !== null) {
+      fs.writeFileSync(authFile, prevRaw, "utf8");
+    } else if (fs.existsSync(authFile)) {
+      fs.unlinkSync(authFile);
+    }
+  }
+});
+
+

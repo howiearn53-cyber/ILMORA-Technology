@@ -47,7 +47,10 @@ class ExampleRobolectricTest {
         "ilmora_home_delivery_production_v1",
         "ilmora_customer_session_v1",
         "ilmora_customer_cart_v1",
-        "Faheem7213",
+        "authenticateAdmin",
+        "checkAdminAuthStatus",
+        "setupInitialAdminAccount",
+        "staffBackendUrlInp",
         "rider_makli1",
         "IlmoraAndroidBridge",
         "exportBackupJson",
@@ -172,9 +175,11 @@ class ExampleRobolectricTest {
         "check_updates",
         "settingsLangToggleBtn",
         "toggleAutoUpdateBtn",
+        "Faheem7213",
+        "ADMIN_PASSWORD",
       )
       .forEach { removed ->
-        assertFalse("Removed duplicate/legacy artifact should not exist: $removed", html.contains(removed))
+        assertFalse("Removed duplicate/legacy artifact or secret should not exist: $removed", html.contains(removed))
       }
   }
 
@@ -722,6 +727,17 @@ class ExampleRobolectricTest {
       assertFalse(unconfiguredSyncJson.getBoolean("ok"))
       assertFalse(unconfiguredSyncJson.getBoolean("configured"))
     }
+
+  @Test
+  fun `admin auth client enforces HTTPS URLs fail-closed`() = runBlocking {
+    val statusRes = JSONObject(AdminAuthClient.checkAuthStatus("http://insecure.ilmora.pk"))
+    assertFalse(statusRes.getBoolean("ok"))
+    assertFalse(statusRes.getBoolean("configured"))
+
+    val loginRes =
+      JSONObject(AdminAuthClient.loginAdmin("http://insecure.ilmora.pk", "ilmora_admin", "StrongPass123"))
+    assertFalse(loginRes.getBoolean("ok"))
+  }
 
   @Test
   fun `main activity renders webview host`() {

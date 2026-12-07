@@ -1145,6 +1145,53 @@ fun IlmoraRootScreen(
                         dispatchJsCallback(webViewRef, "__ilmoraOnShoppingListsSynced", res)
                       }
                     },
+                    onCheckAdminAuthStatus = { backendUrl ->
+                      scope.launch {
+                        val resolvedUrl =
+                          backendUrl.ifBlank { IlmoraConfigStore.loadConfig(ctx).backendBaseUrl }
+                        val res = AdminAuthClient.checkAuthStatus(resolvedUrl)
+                        dispatchJsCallback(webViewRef, "__ilmoraOnAdminAuthStatus", res)
+                      }
+                    },
+                    onSetupInitialAdminAccount = { backendUrl, username, password ->
+                      scope.launch {
+                        val resolvedUrl =
+                          backendUrl.ifBlank { IlmoraConfigStore.loadConfig(ctx).backendBaseUrl }
+                        val res = AdminAuthClient.setupInitialAdmin(resolvedUrl, username, password)
+                        dispatchJsCallback(webViewRef, "__ilmoraOnAdminAuthResult", res)
+                      }
+                    },
+                    onAuthenticateAdmin = { backendUrl, username, password ->
+                      scope.launch {
+                        val resolvedUrl =
+                          backendUrl.ifBlank { IlmoraConfigStore.loadConfig(ctx).backendBaseUrl }
+                        val res = AdminAuthClient.loginAdmin(resolvedUrl, username, password)
+                        dispatchJsCallback(webViewRef, "__ilmoraOnAdminAuthResult", res)
+                      }
+                    },
+                    onChangeAdminPassword = { backendUrl, bearerToken, currentPassword, newPassword ->
+                      scope.launch {
+                        val resolvedUrl =
+                          backendUrl.ifBlank { IlmoraConfigStore.loadConfig(ctx).backendBaseUrl }
+                        val res =
+                          AdminAuthClient.changePassword(
+                            resolvedUrl,
+                            bearerToken,
+                            currentPassword,
+                            newPassword,
+                          )
+                        dispatchJsCallback(webViewRef, "__ilmoraOnAdminPasswordChanged", res)
+                      }
+                    },
+                    onLogoutAdminSession = { backendUrl, bearerToken ->
+                      scope.launch {
+                        val resolvedUrl =
+                          backendUrl.ifBlank { IlmoraConfigStore.loadConfig(ctx).backendBaseUrl }
+                        if (resolvedUrl.isNotBlank() && bearerToken.isNotBlank()) {
+                          AdminAuthClient.logoutAdmin(resolvedUrl, bearerToken)
+                        }
+                      }
+                    },
                     onFetchGitHubControlCenter = { owner, repo ->
                       scope.launch {
                         val json = GitHubControlClient.fetchControlCenterSnapshot(owner, repo)
@@ -1724,6 +1771,11 @@ class IlmoraAndroidBridge(
   private val onRemindUpdateLater: (versionCode: Int) -> Unit,
   private val onAskSmartShopAssistant: (requestJson: String) -> Unit,
   private val onSyncCustomerShoppingLists: (requestJson: String) -> Unit,
+  private val onCheckAdminAuthStatus: (backendUrl: String) -> Unit,
+  private val onSetupInitialAdminAccount: (backendUrl: String, username: String, password: String) -> Unit,
+  private val onAuthenticateAdmin: (backendUrl: String, username: String, password: String) -> Unit,
+  private val onChangeAdminPassword: (backendUrl: String, bearerToken: String, currentPassword: String, newPassword: String) -> Unit,
+  private val onLogoutAdminSession: (backendUrl: String, bearerToken: String) -> Unit,
   private val onFetchGitHubControlCenter: (owner: String, repo: String) -> Unit,
   private val onFetchGitHubCommitDetail: (owner: String, repo: String, sha: String) -> Unit,
   private val onFetchGitHubContents: (owner: String, repo: String, path: String, branch: String) -> Unit,
@@ -1868,6 +1920,36 @@ class IlmoraAndroidBridge(
   @JavascriptInterface
   fun syncCustomerShoppingLists(requestJson: String) {
     onSyncCustomerShoppingLists(requestJson)
+  }
+
+  @JavascriptInterface
+  fun checkAdminAuthStatus(backendUrl: String) {
+    onCheckAdminAuthStatus(backendUrl)
+  }
+
+  @JavascriptInterface
+  fun setupInitialAdminAccount(backendUrl: String, username: String, password: String) {
+    onSetupInitialAdminAccount(backendUrl, username, password)
+  }
+
+  @JavascriptInterface
+  fun authenticateAdmin(backendUrl: String, username: String, password: String) {
+    onAuthenticateAdmin(backendUrl, username, password)
+  }
+
+  @JavascriptInterface
+  fun changeAdminPassword(
+    backendUrl: String,
+    bearerToken: String,
+    currentPassword: String,
+    newPassword: String,
+  ) {
+    onChangeAdminPassword(backendUrl, bearerToken, currentPassword, newPassword)
+  }
+
+  @JavascriptInterface
+  fun logoutAdminSession(backendUrl: String, bearerToken: String) {
+    onLogoutAdminSession(backendUrl, bearerToken)
   }
 
   @JavascriptInterface
