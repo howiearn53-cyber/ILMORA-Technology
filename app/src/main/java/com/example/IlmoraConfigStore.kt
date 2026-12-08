@@ -8,7 +8,7 @@ data class IlmoraNativeConfig(
   val githubOwner: String = IlmoraConfigStore.DEFAULT_GITHUB_OWNER,
   val githubRepo: String = IlmoraConfigStore.DEFAULT_GITHUB_REPO,
   val githubAssetPattern: String = IlmoraConfigStore.DEFAULT_GITHUB_ASSET_PATTERN,
-  val autoUpdateEnabled: Boolean = false,
+  val autoUpdateEnabled: Boolean = true,
   val otpWebhookUrl: String = "",
   val mapsApiKey: String = "",
   val syncEndpointUrl: String = "",
@@ -46,7 +46,7 @@ object IlmoraConfigStore {
         ?: ""
   const val DEFAULT_REMIND_LATER_HOURS = 24
 
-  private const val AUTO_UPDATE_INTERVAL_MS = 12L * 60L * 60L * 1000L // 12 hours
+  private const val AUTO_UPDATE_INTERVAL_MS = 6L * 60L * 60L * 1000L // 6 hours
 
   private const val PREFS_NAME = "ilmora_native_config_v1"
   private const val KEY_UPDATE_URL = "update_manifest_url"
@@ -109,7 +109,7 @@ object IlmoraConfigStore {
       githubAssetPattern =
         (prefs.getString(KEY_GH_ASSET, DEFAULT_GITHUB_ASSET_PATTERN) ?: DEFAULT_GITHUB_ASSET_PATTERN)
           .ifBlank { DEFAULT_GITHUB_ASSET_PATTERN },
-      autoUpdateEnabled = prefs.getBoolean(KEY_AUTO_UPDATE, false),
+      autoUpdateEnabled = prefs.getBoolean(KEY_AUTO_UPDATE, true),
       otpWebhookUrl = prefs.getString(KEY_OTP_URL, "") ?: "",
       mapsApiKey = prefs.getString(KEY_MAPS_KEY, "") ?: "",
       syncEndpointUrl = prefs.getString(KEY_SYNC_URL, "") ?: "",
@@ -157,12 +157,14 @@ object IlmoraConfigStore {
   fun shouldRunAutoUpdateCheck(
     context: Context,
     nowMs: Long = System.currentTimeMillis(),
+    toleranceMs: Long = 0L,
   ): Boolean {
     val cfg = loadConfig(context)
     if (!cfg.autoUpdateEnabled || !isUpdateSourceConfigured(cfg)) return false
     val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     val lastCheck = prefs.getLong(KEY_LAST_UPDATE_CHECK_MS, 0L)
-    return (nowMs - lastCheck) >= AUTO_UPDATE_INTERVAL_MS
+    val effectiveInterval = (AUTO_UPDATE_INTERVAL_MS - toleranceMs).coerceAtLeast(60_000L)
+    return (nowMs - lastCheck) >= effectiveInterval
   }
 
   fun recordUpdateCheckTimestamp(
@@ -232,6 +234,18 @@ object IlmoraConfigStore {
     val cleanOwner = owner.trim().ifBlank { DEFAULT_GITHUB_OWNER }
     val cleanRepo = repo.trim().ifBlank { DEFAULT_GITHUB_REPO }
     return "https://raw.githubusercontent.com/$cleanOwner/$cleanRepo/main/$DEFAULT_STABLE_MANIFEST_PATH"
+  }
+
+  fun buildRepoReleaseMetadataUrl(owner: String, repo: String): String {
+    val cleanOwner = owner.trim().ifBlank { DEFAULT_GITHUB_OWNER }
+    val cleanRepo = repo.trim().ifBlank { DEFAULT_GITHUB_REPO }
+    return "https://raw.githubusercontent.com/$cleanOwner/$cleanRepo/main/ILMORA/Release/release.json"
+  }
+
+  fun buildRepoShaSumsUrl(owner: String, repo: String): String {
+    val cleanOwner = owner.trim().ifBlank { DEFAULT_GITHUB_OWNER }
+    val cleanRepo = repo.trim().ifBlank { DEFAULT_GITHUB_REPO }
+    return "https://raw.githubusercontent.com/$cleanOwner/$cleanRepo/main/ILMORA/Release/SHA256SUMS.txt"
   }
 
   fun toJsonString(context: Context): String {

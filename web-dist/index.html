@@ -2943,7 +2943,7 @@
           backendConfigured: false,
           remindLaterHours: 24,
           shareVersionTelemetry: false,
-          autoUpdateEnabled: false,
+          autoUpdateEnabled: true,
           updateManifestUrl: "",
           otpWebhookUrl: "",
           mapsApiKeyConfigured: false,
@@ -4850,7 +4850,9 @@
                 : "") +
               (upd.apkSha256
                 ? '<div class="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5 text-[11px] font-mono text-emerald-800 break-all">SHA-256: ' + esc(upd.apkSha256) + "</div>"
-                : "") +
+                : (hasUpdate
+                  ? '<div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5 text-[11px] font-bold text-amber-900">SHA-256 verification checksum is not yet published in this release metadata. Installation remains protected until a verified SHA-256 checksum is present.</div>'
+                  : "")) +
               (isDownloading
                 ? '<div class="space-y-2 rounded-2xl bg-blue-50 border border-blue-200 p-3.5">' +
                     '<div class="flex items-center justify-between text-xs font-black text-[#1746A2]"><span>Downloading Official ILMORA APK...</span><span>' + progressPct + "%</span></div>" +
@@ -9079,7 +9081,7 @@
                   '<div><label class="block text-[11px] font-bold mb-1">Google Maps API Key (Optional)</label><input id="cfgMapsKeyInp" type="text" value="' + esc(nativeCfg.mapsApiKey || "") + '" placeholder="Enter Google Maps key if using external Maps SDK" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
                 "</div>" +
                 '<div class="flex flex-wrap items-center gap-4 pt-1">' +
-                  '<label class="inline-flex items-center gap-1.5 text-xs font-bold"><input id="cfgAutoUpdateChk" type="checkbox"' + (nativeCfg.autoUpdateEnabled === true ? " checked" : "") + ' /> Auto-check updates on launch (Optional — Manual Update default)</label>' +
+                  '<label class="inline-flex items-center gap-1.5 text-xs font-bold"><input id="cfgAutoUpdateChk" type="checkbox"' + (nativeCfg.autoUpdateEnabled !== false ? " checked" : "") + ' /> Auto-check updates every 6h &amp; on launch (Recommended)</label>' +
                   '<label class="inline-flex items-center gap-1.5 text-xs font-bold"><input id="cfgShareTelemetryChk" type="checkbox"' + (nativeCfg.shareVersionTelemetry ? " checked" : "") + ' /> Send anonymous app version check ping to Backend</label>' +
                 "</div>" +
                 '<div class="flex flex-wrap items-center gap-2 pt-1">' +
@@ -13779,7 +13781,7 @@
             otpWebhookUrl: "",
             remindLaterHours: Math.max(1, Math.min(720, Number(document.getElementById("cfgRemindHoursInp") && document.getElementById("cfgRemindHoursInp").value) || 24)),
             mapsApiKey: (document.getElementById("cfgMapsKeyInp").value || "").trim(),
-            autoUpdateEnabled: document.getElementById("cfgAutoUpdateChk") ? !!document.getElementById("cfgAutoUpdateChk").checked : false,
+            autoUpdateEnabled: document.getElementById("cfgAutoUpdateChk") ? !!document.getElementById("cfgAutoUpdateChk").checked : true,
             shareVersionTelemetry: document.getElementById("cfgShareTelemetryChk") ? !!document.getElementById("cfgShareTelemetryChk").checked : false
           };
           if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.saveNativeConfig === "function") {

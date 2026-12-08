@@ -55,7 +55,10 @@ data class RemoteVersionManifest(
   val hasApkAsset: Boolean = false,
   val validationError: String = "",
   val rollback: Boolean = false,
-)
+) {
+  val hasTrustedChecksum: Boolean
+    get() = UpdateManager.normalizeSha256Hex(apkSha256).length == 64
+}
 
 data class UpdateUiState(
   val checking: Boolean = false,
@@ -185,14 +188,9 @@ object UpdateManager {
     currentVersionName: String = BuildConfig.VERSION_NAME,
   ): RemoteVersionManifest {
     val stableUrl = IlmoraConfigStore.buildStableMetadataUrl(owner, repo)
-    val stableManifest =
+    val rawStable =
       runCatching { fetchManifestBlocking(stableUrl, currentVersionCode, currentVersionName) }
         .getOrNull()
-
-    // Admin rollback pin: when APK/version.json explicitly sets rollback=true, treat it as authoritative
-    if (stableManifest != null && stableManifest.rollback && stableManifest.validationError.isBlank()) {
-      return stableManifest
-    }
 
     val releaseResult =
       runCatching {
@@ -206,19 +204,110 @@ object UpdateManager {
         )
       }
 
-    val ghManifest = releaseResult.getOrNull()
-    if (ghManifest != null && ghManifest.validationError.isBlank()) {
-      if (stableManifest != null && stableManifest.validationError.isBlank()) {
-        return if (stableManifest.versionCode > ghManifest.versionCode) stableManifest else ghManifest
+    val rawGh = releaseResult.getOrNull()
+    val stableValid = rawStable?.takeIf { it.validationError.isBlank() }
+    val ghValid = rawGh?.takeIf { it.validationError.isBlank() }
+
+    val enrichedStable =
+      if (stableValid != null && !stableValid.hasTrustedChecksum && ghValid != null && ghValid.versionCode == stableValid.versionCode) {
+        mergeManifestMetadata(stableValid, ghValid)
+      } else if (stableValid != null && !stableValid.hasTrustedChecksum && stableValid.updateAvailable) {
+        enrichWithRepoReleaseMetadataBlocking(owner, repo, stableValid, currentVersionCode, currentVersionName)
+      } else {
+        stableValid
       }
-      return ghManifest
+
+    val enrichedGh =
+      if (ghValid != null && !ghValid.hasTrustedChecksum && enrichedStable != null && enrichedStable.versionCode == ghValid.versionCode) {
+        mergeManifestMetadata(ghValid, enrichedStable)
+      } else if (ghValid != null && !ghValid.hasTrustedChecksum && ghValid.updateAvailable) {
+        enrichWithRepoReleaseMetadataBlocking(owner, repo, ghValid, currentVersionCode, currentVersionName)
+      } else {
+        ghValid
+      }
+
+    // Admin rollback pin: authoritative when APK/version.json explicitly sets rollback=true with valid checksum
+    if (enrichedStable != null && enrichedStable.rollback && enrichedStable.hasTrustedChecksum) {
+      return enrichedStable
     }
 
-    if (stableManifest != null && stableManifest.validationError.isBlank()) {
-      return stableManifest
+    if (enrichedGh != null && enrichedStable != null) {
+      return when {
+        enrichedStable.versionCode > enrichedGh.versionCode && enrichedStable.hasTrustedChecksum ->
+          enrichedStable
+        enrichedStable.versionCode == enrichedGh.versionCode ->
+          if (enrichedGh.hasTrustedChecksum) mergeManifestMetadata(enrichedGh, enrichedStable)
+          else mergeManifestMetadata(enrichedStable, enrichedGh)
+        enrichedGh.updateAvailable && enrichedGh.hasTrustedChecksum ->
+          enrichedGh
+        enrichedStable.versionCode > enrichedGh.versionCode ->
+          enrichedStable
+        else -> enrichedGh
+      }
     }
+
+    if (enrichedGh != null) return enrichedGh
+    if (enrichedStable != null) return enrichedStable
 
     return releaseResult.getOrThrow()
+  }
+
+  private fun mergeManifestMetadata(
+    primary: RemoteVersionManifest,
+    secondary: RemoteVersionManifest,
+  ): RemoteVersionManifest {
+    if (primary.versionCode != secondary.versionCode) return primary
+    val mergedSha = normalizeSha256Hex(primary.apkSha256).ifEmpty { normalizeSha256Hex(secondary.apkSha256) }
+    val mergedSigning = primary.signingSha256.ifBlank { secondary.signingSha256 }
+    val mergedSize = if (primary.apkSizeBytes > 0L) primary.apkSizeBytes else secondary.apkSizeBytes
+    val mergedUrl = primary.apkDownloadUrl.takeIf { isDirectApkAssetUrl(it) } ?: secondary.apkDownloadUrl
+    val mergedNotes = primary.releaseNotes.ifBlank { secondary.releaseNotes }
+    val mergedTitle = primary.releaseTitle.ifBlank { secondary.releaseTitle }
+    val mergedDate = primary.releaseDate.ifBlank { secondary.releaseDate }
+    val mergedPkg = primary.packageId.ifBlank { secondary.packageId }
+    val mergedTag = primary.releaseTag.ifBlank { secondary.releaseTag }
+    return primary.copy(
+      apkDownloadUrl = mergedUrl,
+      apkSha256 = mergedSha,
+      signingSha256 = mergedSigning,
+      apkSizeBytes = mergedSize,
+      releaseNotes = mergedNotes,
+      releaseTitle = mergedTitle,
+      releaseDate = mergedDate,
+      packageId = mergedPkg,
+      releaseTag = mergedTag,
+      hasApkAsset = isDirectApkAssetUrl(mergedUrl),
+    )
+  }
+
+  private fun enrichWithRepoReleaseMetadataBlocking(
+    owner: String,
+    repo: String,
+    candidate: RemoteVersionManifest,
+    currentVersionCode: Int,
+    currentVersionName: String,
+  ): RemoteVersionManifest {
+    if (candidate.hasTrustedChecksum) return candidate
+    var updated = candidate
+    val repoReleaseUrl = IlmoraConfigStore.buildRepoReleaseMetadataUrl(owner, repo)
+    val repoRelManifest =
+      runCatching { fetchManifestBlocking(repoReleaseUrl, currentVersionCode, currentVersionName) }
+        .getOrNull()
+    if (repoRelManifest != null && repoRelManifest.validationError.isBlank() && repoRelManifest.versionCode == candidate.versionCode) {
+      updated = mergeManifestMetadata(updated, repoRelManifest)
+    }
+    if (!updated.hasTrustedChecksum) {
+      val sumsUrl = IlmoraConfigStore.buildRepoShaSumsUrl(owner, repo)
+      val sumsText = runCatching { fetchTextBlocking(sumsUrl) }.getOrNull().orEmpty()
+      val apkFileName = updated.apkDownloadUrl.substringAfterLast('/').substringBefore('?')
+      if (sumsText.isNotBlank() && repoRelManifest?.versionCode == updated.versionCode) {
+        val extracted = extractSha256FromChecksumText(sumsText, apkFileName)
+        if (extracted.isNotEmpty()) {
+          updated = updated.copy(apkSha256 = extracted)
+        }
+      }
+    }
+    return updated
   }
 
   private fun reportAnonymousVersionTelemetry(backendUrl: String) {
@@ -276,6 +365,21 @@ object UpdateManager {
     }
   }
 
+  private fun fetchTextBlocking(url: String, acceptHeader: String = "text/plain, application/json"): String? {
+    val trimmed = url.trim()
+    if (!trimmed.startsWith("https://", ignoreCase = true)) return null
+    val request =
+      Request.Builder()
+        .url(trimmed)
+        .header("Accept", acceptHeader)
+        .header("User-Agent", IlmoraHttpClient.userAgent)
+        .get()
+        .build()
+    return httpClient.newCall(request).execute().use { resp ->
+      if (resp.isSuccessful) resp.body?.string()?.trim() else null
+    }
+  }
+
   private fun fetchLatestGitHubReleaseBlocking(
     owner: String,
     repo: String,
@@ -315,31 +419,37 @@ object UpdateManager {
       val releaseObj = JSONObject(raw)
 
       var companionManifestJson: String? = null
+      var companionChecksumHex = ""
+      var preferredApkFileName = ""
       val assets = releaseObj.optJSONArray("assets")
       if (assets != null) {
         for (i in 0 until assets.length()) {
           val a = assets.optJSONObject(i) ?: continue
+          val name = a.optString("name", "").trim()
+          val lower = name.lowercase(Locale.US)
+          if (lower.endsWith(".apk")) {
+            val pat = assetPattern.trim().lowercase(Locale.US)
+            if (preferredApkFileName.isEmpty() || (pat.isNotEmpty() && lower.contains(pat))) {
+              preferredApkFileName = name
+            }
+          }
+        }
+        for (i in 0 until assets.length()) {
+          val a = assets.optJSONObject(i) ?: continue
           val name = a.optString("name", "").lowercase(Locale.US)
           val url = a.optString("browser_download_url", "").trim()
+          if (!url.startsWith("https://", ignoreCase = true)) continue
           if (
-            (name == "version.json" || name == "ilmora-version.json" || name == "manifest.json") &&
-              url.startsWith("https://", ignoreCase = true)
+            companionManifestJson == null &&
+              (name == "version.json" || name == "ilmora-version.json" || name == "manifest.json")
           ) {
-            companionManifestJson =
-              runCatching {
-                  val mReq =
-                    Request.Builder()
-                      .url(url)
-                      .header("Accept", "application/json")
-                      .header("User-Agent", IlmoraHttpClient.userAgent)
-                      .get()
-                      .build()
-                  httpClient.newCall(mReq).execute().use { mResp ->
-                    if (mResp.isSuccessful) mResp.body?.string()?.trim() else null
-                  }
-                }
-                .getOrNull()
-            break
+            companionManifestJson = runCatching { fetchTextBlocking(url, "application/json") }.getOrNull()
+          } else if (
+            companionChecksumHex.isEmpty() &&
+              (name.endsWith(".sha256") || name == "sha256sums.txt" || name == "checksums.txt")
+          ) {
+            val rawSum = runCatching { fetchTextBlocking(url) }.getOrNull().orEmpty()
+            companionChecksumHex = extractSha256FromChecksumText(rawSum, preferredApkFileName)
           }
         }
       }
@@ -350,6 +460,7 @@ object UpdateManager {
         assetPattern = assetPattern,
         currentVersionCode = currentVersionCode,
         currentVersionName = currentVersionName,
+        companionChecksumHex = companionChecksumHex,
       )
     }
   }
@@ -520,6 +631,7 @@ object UpdateManager {
     currentVersionCode: Int = BuildConfig.VERSION_CODE,
     currentVersionName: String = BuildConfig.VERSION_NAME,
     expectedPackageId: String = BuildConfig.APPLICATION_ID,
+    companionChecksumHex: String = "",
   ): RemoteVersionManifest {
     val releaseObj = JSONObject(releaseRaw)
     val tag = releaseObj.optString("tag_name", "").trim()
@@ -602,7 +714,11 @@ object UpdateManager {
         parsedManifest.apkDownloadUrl.takeIf { isDirectApkAssetUrl(it) } ?: resolvedApkUrl
       val finalNotes = parsedManifest.releaseNotes.ifBlank { relBody }
       val finalDate = parsedManifest.releaseDate.ifBlank { publishedAt.take(10) }
-      val finalSha = parsedManifest.apkSha256.ifBlank { resolvedAssetSha }
+      val cleanCompanionSha = normalizeSha256Hex(companionChecksumHex)
+      val finalSha =
+        parsedManifest.apkSha256
+          .ifBlank { resolvedAssetSha }
+          .ifBlank { cleanCompanionSha }
       val finalSize = if (parsedManifest.apkSizeBytes > 0L) parsedManifest.apkSizeBytes else resolvedApkSize
       val finalTitle = parsedManifest.releaseTitle.ifBlank { relTitle.ifBlank { "ILMORA $tag" } }
       val finalHasApk = isDirectApkAssetUrl(finalApkUrl)
@@ -637,7 +753,11 @@ object UpdateManager {
     val metaFromBody = extractMetadataFromReleaseBody(relBody)
     val parsedTagVersion = tag.removePrefix("v").removePrefix("V").ifBlank { relTitle }
     val versionName = metaFromBody.versionName ?: parsedTagVersion.ifBlank { currentVersionName }
-    val resolvedSha = metaFromBody.apkSha256.ifBlank { resolvedAssetSha }
+    val cleanCompanionSha = normalizeSha256Hex(companionChecksumHex)
+    val resolvedSha =
+      metaFromBody.apkSha256
+        .ifBlank { resolvedAssetSha }
+        .ifBlank { cleanCompanionSha }
 
     val versionCode =
       metaFromBody.versionCode
@@ -770,6 +890,35 @@ object UpdateManager {
   fun normalizeSha256Hex(raw: String): String {
     val clean = raw.trim().removePrefix("sha256:").removePrefix("SHA256:").lowercase(Locale.US)
     return if (clean.length == 64 && clean.all { it in '0'..'9' || it in 'a'..'f' }) clean else ""
+  }
+
+  fun extractSha256FromChecksumText(raw: String, preferredFileName: String = ""): String {
+    if (raw.isBlank()) return ""
+    val cleanPreferred = preferredFileName.trim().lowercase(Locale.US)
+    val lines = raw.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
+    val hexLineRegex = Regex("^([a-fA-F0-9]{64})(?:\\s+\\*?(.+))?$")
+    if (cleanPreferred.isNotEmpty()) {
+      for (line in lines) {
+        val m = hexLineRegex.matchEntire(line) ?: continue
+        val filePart = (m.groupValues.getOrNull(2) ?: "").trim().lowercase(Locale.US)
+        if (filePart == cleanPreferred || filePart.endsWith("/$cleanPreferred")) {
+          return m.groupValues[1].lowercase(Locale.US)
+        }
+      }
+    }
+    for (line in lines) {
+      val m = hexLineRegex.matchEntire(line) ?: continue
+      val filePart = (m.groupValues.getOrNull(2) ?: "").trim().lowercase(Locale.US)
+      if (filePart.endsWith(".apk")) {
+        return m.groupValues[1].lowercase(Locale.US)
+      }
+    }
+    for (line in lines) {
+      val m = hexLineRegex.matchEntire(line)
+      if (m != null) return m.groupValues[1].lowercase(Locale.US)
+    }
+    val anyHex = Regex("\\b([a-fA-F0-9]{64})\\b").find(raw)
+    return anyHex?.groupValues?.getOrNull(1)?.lowercase(Locale.US).orEmpty()
   }
 
   fun computeFileSha256Hex(file: File): String {

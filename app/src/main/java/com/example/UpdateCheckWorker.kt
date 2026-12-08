@@ -18,33 +18,38 @@ class UpdateCheckWorker(
 ) : CoroutineWorker(appContext, workerParams) {
 
   override suspend fun doWork(): Result {
-    val cfg = IlmoraConfigStore.loadConfig(applicationContext)
-    if (!cfg.autoUpdateEnabled || !IlmoraConfigStore.isUpdateSourceConfigured(cfg)) {
-      return Result.success()
-    }
-    if (!ConnectivityObserver(applicationContext).isCurrentlyOnline()) {
-      return Result.retry()
-    }
-    if (!IlmoraConfigStore.shouldRunAutoUpdateCheck(applicationContext)) {
-      return Result.success()
-    }
-
-    val checkResult = UpdateManager.checkForUpdates(applicationContext, cfg)
-    return checkResult.fold(
-      onSuccess = { manifest ->
-        if (manifest.updateAvailable) {
-          val suppressed =
-            IlmoraConfigStore.isReminderSuppressed(applicationContext, manifest.versionCode)
-          if (manifest.mandatory || !suppressed) {
-            UpdateNotificationHelper.showUpdateAvailableNotification(applicationContext, manifest)
-          }
+    return runCatching {
+        val cfg = IlmoraConfigStore.loadConfig(applicationContext)
+        if (!cfg.autoUpdateEnabled || !IlmoraConfigStore.isUpdateSourceConfigured(cfg)) {
+          return@runCatching Result.success()
         }
-        Result.success()
-      },
-      onFailure = { err ->
-        if (err is IOException && runAttemptCount < 3) Result.retry() else Result.success()
-      },
-    )
+        if (!ConnectivityObserver(applicationContext).isCurrentlyOnline()) {
+          return@runCatching Result.retry()
+        }
+        if (!IlmoraConfigStore.shouldRunAutoUpdateCheck(applicationContext, toleranceMs = 15L * 60_000L)) {
+          return@runCatching Result.success()
+        }
+
+        val checkResult = UpdateManager.checkForUpdates(applicationContext, cfg)
+        checkResult.fold(
+          onSuccess = { manifest ->
+            if (manifest.updateAvailable && manifest.hasTrustedChecksum) {
+              val suppressed =
+                IlmoraConfigStore.isReminderSuppressed(applicationContext, manifest.versionCode)
+              if (manifest.mandatory || !suppressed) {
+                UpdateNotificationHelper.showUpdateAvailableNotification(applicationContext, manifest)
+              }
+            }
+            Result.success()
+          },
+          onFailure = { err ->
+            if (err is IOException && runAttemptCount < 3) Result.retry() else Result.success()
+          },
+        )
+      }
+      .getOrElse {
+        if (runAttemptCount < 3) Result.retry() else Result.success()
+      }
   }
 }
 
@@ -70,14 +75,14 @@ object UpdateScheduler {
         .build()
 
     val request =
-      PeriodicWorkRequestBuilder<UpdateCheckWorker>(12, TimeUnit.HOURS)
+      PeriodicWorkRequestBuilder<UpdateCheckWorker>(6, TimeUnit.HOURS)
         .setConstraints(constraints)
         .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES)
         .build()
 
     wm.enqueueUniquePeriodicWork(
       PERIODIC_WORK_NAME,
-      ExistingPeriodicWorkPolicy.KEEP,
+      ExistingPeriodicWorkPolicy.UPDATE,
       request,
     )
   }

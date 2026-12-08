@@ -9,9 +9,9 @@ Version Separation:
 Included Files:
 - index.html : Complete self-contained ILMORA Web Application containing:
   * Customer Storefront (Navy + Gold theme with Light/Dark Mode, Device Performance Optimization tiers, Quick View, Search Autocomplete, 12/page catalog pagination, English / Urdu RTL, Favorites, Public Reviews, Zero-Auth Household Local Profiles, Cart, Makli FREE COD Checkout with GPS & Address Book, 4-Stage Order Timeline, Personal Customer COD & Account Ledger)
-  * 3-Option Customer Menu: Smart Shop Assistant (Firebase AI Logic in Android), Family Shopping List (multi-list editing, status filters, cost estimates, HTTPS cross-device sync), and App Update (manual GitHub Releases verification inside Android)
+  * 3-Option Customer Menu: Smart Shop Assistant (Firebase AI Logic in Android), Family Shopping List (multi-list editing, status filters, cost estimates, HTTPS cross-device sync), and App Update (automatic 6h + launch/resume & manual GitHub Releases SHA-256 verification inside Android)
   * Rider Delivery & COD Settlement Portal
-  * Admin Command Center (Orders, Customers, Products & Warehouses, Double-Entry Financial Ledger & 15 Financial Reports, Memoized BI + Smart Business Insights + Drill-Down Modal + Customizable Report Canvas, Home Banner & Typography Settings, Rider Fleet, GitHub Control Center, Manual-First App Update Management & Rollback Pinning, System Settings, Audit Logs, JSON Backup & Restore)
+  * Admin Command Center (Orders, Customers, Products & Warehouses, Double-Entry Financial Ledger & 15 Financial Reports, Memoized BI + Smart Business Insights + Drill-Down Modal + Customizable Report Canvas, Home Banner & Typography Settings, Rider Fleet, GitHub Control Center, App Update Management & Rollback Pinning, System Settings, Audit Logs, JSON Backup & Restore)
 
 Deployment & Security Instructions:
 1. Static Web Hosting:

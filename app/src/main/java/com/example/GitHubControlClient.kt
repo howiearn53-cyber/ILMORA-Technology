@@ -83,13 +83,33 @@ object GitHubControlClient {
           val releasesParsed = JSONArray()
           for (i in 0 until releasesArr.length()) {
             val rel = releasesArr.optJSONObject(i) ?: continue
+            val assetsArr = rel.optJSONArray("assets")
+            val apkAsset = findApkAsset(assetsArr)
+            var companionJson: String? = null
+            var companionSha = ""
+            if (i < 5 && assetsArr != null) {
+              val apkName = apkAsset?.optString("name", "").orEmpty()
+              for (j in 0 until assetsArr.length()) {
+                val a = assetsArr.optJSONObject(j) ?: continue
+                val aname = a.optString("name", "").lowercase(Locale.US)
+                val aurl = a.optString("browser_download_url", "").trim()
+                if (!aurl.startsWith("https://", ignoreCase = true)) continue
+                if (companionJson == null && (aname == "version.json" || aname == "ilmora-version.json" || aname == "manifest.json")) {
+                  companionJson = fetchPublicText(aurl)
+                } else if (companionSha.isEmpty() && (aname.endsWith(".sha256") || aname == "sha256sums.txt" || aname == "checksums.txt")) {
+                  val txt = fetchPublicText(aurl).orEmpty()
+                  companionSha = UpdateManager.extractSha256FromChecksumText(txt, apkName)
+                }
+              }
+            }
             val parsedMeta =
               UpdateManager.parseGitHubReleaseJson(
                 releaseRaw = rel.toString(),
+                companionManifestRaw = companionJson,
                 currentVersionCode = BuildConfig.VERSION_CODE,
                 currentVersionName = BuildConfig.VERSION_NAME,
+                companionChecksumHex = companionSha,
               )
-            val apkAsset = findApkAsset(rel.optJSONArray("assets"))
             releasesParsed.put(
               JSONObject()
                 .put("id", rel.optLong("id", 0L))
@@ -652,5 +672,22 @@ object GitHubControlClient {
       val arr = if (resp.isSuccessful) runCatching { JSONArray(raw) }.getOrNull() else null
       HttpArrResult(resp.isSuccessful, resp.code, arr)
     }
+  }
+
+  private fun fetchPublicText(url: String): String? {
+    if (!url.startsWith("https://", ignoreCase = true)) return null
+    return runCatching {
+      val req =
+        Request.Builder()
+          .url(url)
+          .header("Accept", "*/*")
+          .header("User-Agent", IlmoraHttpClient.userAgent)
+          .get()
+          .build()
+      client.newCall(req).execute().use { resp ->
+        if (!resp.isSuccessful) return@use null
+        resp.body?.string()?.take(256 * 1024)
+      }
+    }.getOrNull()
   }
 }

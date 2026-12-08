@@ -27,7 +27,7 @@ Official production platform for **ILMORA** (Makli delivery operations), combini
 - **Redesigned 3-Option Customer Menu (`⋮`)**:
   1. **Smart Shop Assistant**: Powered by Firebase AI Logic (`SmartShopAssistantEngine.kt`, Gemini model) with Firebase App Check (`AppCheckInit.kt`), providing English and Urdu natural-language product search, complementary live-catalog recommendations, real prices/availability status, and direct `+ Cart` and `+ List` actions.
   2. **Family Shopping List**: Customer-isolated multi-list manager with inline item editing, `Pending` / `Purchased` filters, progress indicator, pending and total cost estimates, bulk pending-to-cart add, out-of-stock indicators, and HTTPS cross-device sync (`CustomerListSyncClient.kt` -> `POST /api/customer/shopping-lists/sync`).
-  3. **App Update**: Manual-first dedicated update screen showing installed vs. latest APK `versionName` and `versionCode`, SHA-256 integrity preview, live download percentage bar, cancel/retry controls, `REQUEST_INSTALL_PACKAGES` permission prompt, and verified `FileProvider` handoff (`UpdateManager.kt`).
+  3. **App Update**: Dedicated update screen showing installed vs. latest APK `versionName` and `versionCode`, verified SHA-256 checksum preview, live download percentage bar, cancel/retry controls, `REQUEST_INSTALL_PACKAGES` permission prompt, and verified `FileProvider` handoff (`UpdateManager.kt`), backed by automatic 6-hour background checks and launch/resume checks.
 
 ### 2. Rider Delivery & Settlement Portal
 - Role-gated Staff Sign-In (opened by tapping the ILMORA brand logo 5 times).
@@ -39,7 +39,7 @@ Official production platform for **ILMORA** (Makli delivery operations), combini
 - **Device-Local Limitation**: Admin authentication and password changes are strictly device-local and do **not** automatically sync across multiple devices.
 - **Operational & BI Suites**: Executive / Operations / Analytics workspace modes, memoized analytics engine (`computeReports()`), deterministic Smart Business Insights (`computeSmartBusinessInsights()`), interactive Drill-Down Modal (`renderAdminDrilldownModal()`), customizable Smart Report Canvas (`pinnedReports`), 20/page table pagination, Dynamic Home Banner & Typography controls, Global Search, Notification Center, Order Dispatch, Customer Directory & Feedback moderation, Product/Inventory/Warehouse transfers, Rider Accounts & Live Map, Audit Trail, and JSON Backup & Restore.
 - **Financial Ledger & Accounting**: Double-entry Chart of Accounts, 9 operating expense categories, supplier purchases, opening balances, COD discrepancy review, rider cash/digital settlements, daily closing, journal reversals, and 15 CSV-exportable financial reports.
-- **Technology Center**: Public GitHub Control Center (`GitHubControlClient.kt`), manual-first App Update Management, stable release pinning (`APK/version.json` with `"rollback": true`), and optional HTTPS backend integration for controlled file commits and APK release publishing.
+- **Technology Center**: Public GitHub Control Center (`GitHubControlClient.kt`), App Update Management with automatic 6-hour & launch/resume checks toggle, stable release pinning (`APK/version.json` with `"rollback": true`), and optional HTTPS backend integration for controlled file commits and APK release publishing.
 
 ---
 
@@ -94,10 +94,10 @@ Deploy `/backend` behind **HTTPS**, then configure `ILMORA_BACKEND_BASE_URL` in 
 
 ## GitHub Releases & Android APK Update Configuration
 
-### Release Pipeline (`.github/workflows/ilmora-release.yml`)
-- Triggered manually via GitHub Actions or on pushing a `v*` tag (e.g., `v1.5.0`).
+### Release Pipeline (`.github/workflows/ilmora-release.yml`) & Local Helper (`scripts/prepare-release.sh`)
+- Triggered manually via GitHub Actions or on pushing a `v*` tag (e.g., `v1.7.0`), or locally via `./scripts/prepare-release.sh` (see `APK/RELEASE_CHECKLIST.md`).
 - Verifies `applicationId == com.aistudio.ilmora.kxmpzq`, semver `versionName`, strictly increasing `versionCode`, and runs JVM/Robolectric tests (`:app:testDebugUnitTest`).
-- Signs the APK using temporary runner keystore decoding, verifies signatures with `apksigner`, computes SHA-256 checksums, and pauses at the protected **`ilmora-production`** GitHub Environment for Admin reviewer approval before publishing to GitHub Releases.
+- Signs the APK using temporary runner keystore decoding, verifies signatures with `apksigner`, computes and syncs `sha256`, `apkSizeBytes`, and `signingSha256` across `APK/version.json`, `ILMORA/Release/release.json`, and `ILMORA/Release/SHA256SUMS.txt`, and pauses at the protected **`ilmora-production`** GitHub Environment for Admin reviewer approval before publishing to GitHub Releases.
 
 ### Required GitHub Actions Secrets (Repo Settings -> Secrets and variables -> Actions)
 - `ILMORA_KEYSTORE_BASE64`: Single-line Base64 encoding of your signing keystore.
@@ -108,8 +108,8 @@ Deploy `/backend` behind **HTTPS**, then configure `ILMORA_BACKEND_BASE_URL` in 
 > Never commit `.keystore`, `.jks`, `.env`, passwords, or tokens to Git.
 
 ### In-App Update Verification (`UpdateManager.kt`)
-- Manual-first update architecture: automatic background polling (`autoUpdateEnabled`) defaults to `false`; users check manually via **Customer Menu (`⋮`) -> App Update**. When explicitly enabled by Admin, `WorkManager` (`UpdateCheckWorker.kt`) checks `APK/version.json` and GitHub Releases (`https://api.github.com/repos/howiearn53-cyber/ILMORA-Technology/releases/latest`) every 12 hours.
-- Enforces **HTTPS-only** manifest and APK URLs, `packageName == com.aistudio.ilmora.kxmpzq`, strictly higher `versionCode`, full **SHA-256** checksum match, and matching **signing certificate fingerprint** before launching Android's package installer.
+- Automatic + manual update architecture: `autoUpdateEnabled` defaults to `true`, running `WorkManager` (`UpdateCheckWorker.kt`) every **6 hours** plus rate-limited foreground checks on app launch, resume, and network recovery across `https://api.github.com/repos/howiearn53-cyber/ILMORA-Technology/releases/latest`, `APK/version.json`, `ILMORA/Release/release.json`, and `ILMORA/Release/SHA256SUMS.txt` (plus companion `.sha256` release assets). Customers can also check anytime via **Customer Menu (`⋮`) -> App Update**.
+- Enforces **HTTPS-only** manifest and APK URLs, `packageName == com.aistudio.ilmora.kxmpzq`, strictly higher `versionCode`, full **SHA-256** checksum match (blocking any untrusted/missing checksum release before launching Android's package installer), and matching **signing certificate fingerprint**.
 
 ---
 

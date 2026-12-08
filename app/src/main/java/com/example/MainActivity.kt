@@ -122,8 +122,8 @@ class MainActivity : ComponentActivity() {
       navigationBarStyle = SystemBarStyle.light(0xFFFFFFFF.toInt(), 0xFF071530.toInt()),
     )
 
-    // Ensure background periodic update polling stays disabled (manual App Update check only).
-    UpdateScheduler.cancelPeriodicCheck(applicationContext)
+    // Keep periodic WorkManager update checks aligned with config (6h when enabled).
+    UpdateScheduler.schedulePeriodicCheck(applicationContext)
     val openUpdateFromNotification =
       intent?.getBooleanExtra(UpdateNotificationHelper.EXTRA_OPEN_UPDATE_CHECK, false) == true
     val connectivityObserver = ConnectivityObserver(applicationContext)
@@ -415,11 +415,13 @@ fun IlmoraRootScreen(
         .takeIf { it > 0 }
         ?: lastCheckedManifest?.versionCode
         ?: (BuildConfig.VERSION_CODE + 1)
-    val expectedSha = updateUiState.apkSha256.ifBlank { lastCheckedManifest?.apkSha256.orEmpty() }
-    val expectedSignSha =
+    var expectedSha = updateUiState.apkSha256.ifBlank { lastCheckedManifest?.apkSha256.orEmpty() }
+    var expectedSignSha =
       updateUiState.signingSha256.ifBlank { lastCheckedManifest?.signingSha256.orEmpty() }
-    val expectedSize =
+    var expectedSize =
       updateUiState.apkSizeBytes.takeIf { it > 0L } ?: (lastCheckedManifest?.apkSizeBytes ?: 0L)
+    var resolvedUrl = url
+    var resolvedCode = expectedCode
 
     updateUiState =
       updateUiState.copy(
@@ -434,10 +436,22 @@ fun IlmoraRootScreen(
     activeDownloadJob =
       scope.launch {
         try {
+          if (UpdateManager.normalizeSha256Hex(expectedSha).isEmpty()) {
+            val refreshed = UpdateManager.checkForUpdates(context).getOrNull()
+            if (refreshed != null) {
+              lastCheckedManifest = refreshed
+              applyManifestToUpdateUiState(refreshed, openDialog = false)
+              if (refreshed.apkSha256.isNotBlank()) expectedSha = refreshed.apkSha256
+              if (refreshed.signingSha256.isNotBlank()) expectedSignSha = refreshed.signingSha256
+              if (refreshed.apkSizeBytes > 0L) expectedSize = refreshed.apkSizeBytes
+              if (refreshed.apkDownloadUrl.isNotBlank()) resolvedUrl = refreshed.apkDownloadUrl
+              if (refreshed.versionCode > 0) resolvedCode = refreshed.versionCode
+            }
+          }
           UpdateManager.downloadAndVerifyApk(
               context = context,
-              apkUrl = url,
-              expectedMinVersionCode = expectedCode.coerceAtLeast(BuildConfig.VERSION_CODE + 1),
+              apkUrl = resolvedUrl,
+              expectedMinVersionCode = resolvedCode.coerceAtLeast(BuildConfig.VERSION_CODE + 1),
               expectedApkSha256 = expectedSha,
               expectedSigningSha256 = expectedSignSha,
               expectedSizeBytes = expectedSize,
@@ -492,6 +506,32 @@ fun IlmoraRootScreen(
       }
   }
 
+  suspend fun runAutomaticUpdateCheck() {
+    val cfg = IlmoraConfigStore.loadConfig(context)
+    if (!cfg.autoUpdateEnabled || !IlmoraConfigStore.isUpdateSourceConfigured(cfg)) return
+    if (!connectivityObserver.isCurrentlyOnline()) return
+    if (!IlmoraConfigStore.shouldRunAutoUpdateCheck(context)) return
+    if (updateUiState.checking || updateUiState.downloading) return
+    updateUiState = updateUiState.copy(checking = true)
+    try {
+      UpdateManager.checkForUpdates(context, cfg)
+        .onSuccess { manifest ->
+          lastCheckedManifest = manifest
+          if (manifest.updateAvailable && manifest.hasTrustedChecksum) {
+            dispatchJsCallback(webViewRef, "__ilmoraOnUpdateCheckResult", manifestToUpdateJson(manifest))
+            val suppressed = IlmoraConfigStore.isReminderSuppressed(context, manifest.versionCode)
+            if (manifest.mandatory || !suppressed) {
+              IlmoraConfigStore.markVersionNotified(context, manifest.versionCode)
+              openUpdateDialogFromManifest(manifest)
+            }
+          }
+        }
+        // Fail silently on transient network/offline conditions during automatic background checks.
+    } finally {
+      updateUiState = updateUiState.copy(checking = false)
+    }
+  }
+
   suspend fun runManualOrNotificationUpdateCheck() {
     if (!connectivityObserver.isCurrentlyOnline()) return
     if (updateUiState.checking || updateUiState.downloading) return
@@ -510,15 +550,26 @@ fun IlmoraRootScreen(
     }
   }
 
-  // Clear offline banner when connectivity returns (no automatic update polling)
+  // Run rate-limited automatic update check when app UI finishes loading
+  LaunchedEffect(pageLoaded) {
+    if (pageLoaded) {
+      delay(1200L)
+      runAutomaticUpdateCheck()
+    }
+  }
+
+  // Clear offline banner & check for updates when connectivity recovers
   LaunchedEffect(isOnline) {
     if (isOnline) {
       offlineBannerDismissed = false
+      if (!wasOnline && pageLoaded) {
+        runAutomaticUpdateCheck()
+      }
     }
     wasOnline = isOnline
   }
 
-  // Triggered only when user explicitly taps an update notification
+  // Triggered when user taps an update notification on cold launch
   LaunchedEffect(initialOpenUpdateCheck) {
     if (initialOpenUpdateCheck) {
       delay(600L)
@@ -540,7 +591,7 @@ fun IlmoraRootScreen(
     }
   }
 
-  // Refresh permission guidance smoothly when returning from Android Unknown App Sources Settings
+  // Refresh permission guidance smoothly when returning from Android Settings & run rate-limited resume check
   LifecycleResumeEffect(Unit) {
     if (
       updateUiState.showDialog &&
@@ -554,7 +605,13 @@ fun IlmoraRootScreen(
           statusMessage = "Install permission enabled. Tap Install Verified APK to continue.",
         )
     }
-    onPauseOrDispose {}
+    val resumeJob =
+      scope.launch {
+        if (pageLoaded) {
+          runAutomaticUpdateCheck()
+        }
+      }
+    onPauseOrDispose { resumeJob.cancel() }
   }
 
   // Forward active rider foreground location pings into WebView immediately
@@ -1857,7 +1914,7 @@ class IlmoraAndroidBridge(
   fun saveNativeConfig(jsonStr: String): Boolean {
     return runCatching {
         IlmoraConfigStore.updateFromJson(context, jsonStr)
-        UpdateScheduler.cancelPeriodicCheck(context)
+        UpdateScheduler.schedulePeriodicCheck(context)
         true
       }
       .getOrDefault(false)
@@ -1895,7 +1952,7 @@ class IlmoraAndroidBridge(
   fun setAutoUpdateEnabled(enabled: Boolean): Boolean {
     return runCatching {
         IlmoraConfigStore.setAutoUpdateEnabled(context, enabled)
-        UpdateScheduler.cancelPeriodicCheck(context)
+        UpdateScheduler.schedulePeriodicCheck(context)
         true
       }
       .getOrDefault(false)

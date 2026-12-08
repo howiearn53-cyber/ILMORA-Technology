@@ -912,9 +912,9 @@ class ExampleRobolectricTest {
   }
 
   @Test
-  fun `device optimization helper builds valid telemetry profile and auto update defaults to manual`() {
+  fun `device optimization helper builds valid telemetry profile and auto update defaults to enabled`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
-    assertFalse("Auto-update must default to manual-only (false)", IlmoraNativeConfig().autoUpdateEnabled)
+    assertTrue("Periodic auto-update should default to enabled (true)", IlmoraNativeConfig().autoUpdateEnabled)
     val profile = DeviceOptimizationHelper.detectProfile(context)
     assertTrue(profile.tier in setOf("performance", "balanced", "high_quality"))
     assertTrue(profile.cpuCores >= 1)
@@ -925,6 +925,50 @@ class ExampleRobolectricTest {
     assertEquals(profile.cpuCores, json.getInt("cpuCores"))
     assertEquals(profile.totalRamMb, json.getLong("totalRamMb"))
     assertEquals(profile.isLowRamDevice, json.getBoolean("isLowRamDevice"))
+  }
+
+  @Test
+  fun `update manager extracts sha256 from companion checksum files and populates manifest cleanly`() {
+    val expectedHex = "c".repeat(64)
+    val sumsTxt =
+      """
+      $expectedHex  ILMORA_v1.7.0.apk
+      ${"d".repeat(64)}  release.json
+      """.trimIndent()
+    assertEquals(
+      expectedHex,
+      UpdateManager.extractSha256FromChecksumText(sumsTxt, preferredFileName = "ILMORA_v1.7.0.apk"),
+    )
+
+    val relJson =
+      """
+      {
+        "tag_name": "v1.7.0",
+        "name": "ILMORA v1.7.0 (Build 8)",
+        "published_at": "2026-12-08T10:00:00Z",
+        "body": "versionName: 1.7.0\nversionCode: 8\nimportance: optional",
+        "assets": [
+          {
+            "name": "ILMORA_v1.7.0.apk",
+            "size": 22204252,
+            "browser_download_url": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.7.0/ILMORA_v1.7.0.apk"
+          }
+        ]
+      }
+      """.trimIndent()
+    val parsed =
+      UpdateManager.parseGitHubReleaseJson(
+        releaseRaw = relJson,
+        companionManifestRaw = null,
+        assetPattern = ".apk",
+        currentVersionCode = 7,
+        currentVersionName = "1.6.0",
+        companionChecksumHex = expectedHex,
+      )
+    assertTrue(parsed.updateAvailable)
+    assertTrue(parsed.hasTrustedChecksum)
+    assertEquals(expectedHex, parsed.apkSha256)
+    assertEquals(8, parsed.versionCode)
   }
 
   @Test
