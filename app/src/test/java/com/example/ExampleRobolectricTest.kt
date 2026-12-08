@@ -972,6 +972,43 @@ class ExampleRobolectricTest {
   }
 
   @Test
+  fun `light mode design tokens, shared UI components, and privacy-clean customer update flow are present`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val html = context.assets.open("index.html").bufferedReader().use { it.readText() }
+
+    listOf(
+        "--ilmora-bg: #F8FAF8",
+        "--ilmora-primary: #0F5132",
+        "--ilmora-accent: #B45309",
+        "function StatusBadge(",
+        "function ActionButton(",
+        "function SectionHeader(",
+        "function ModalSheet(",
+        "function ProductCard(",
+        "function UpdateStatusSheet(",
+        "var UpdateController =",
+        "Update not available",
+        "App is up to date",
+        "Unable to check right now. Please try again.",
+        "اپڈیٹ چیک کی جا رہی ہے",
+        "ایپ اپ ٹو ڈیٹ ہے",
+      )
+      .forEach { token ->
+        assertTrue("Missing Light Mode / modular UI token: $token", html.contains(token))
+      }
+
+    // Verify customer renderAppUpdatePage delegates cleanly and exposes zero technical details
+    val updatePageStart = html.indexOf("function renderAppUpdatePage()")
+    val updatePageEnd = html.indexOf("function requireAdminAuth()")
+    assertTrue(updatePageStart > 0 && updatePageEnd > updatePageStart)
+    val updatePageBody = html.substring(updatePageStart, updatePageEnd)
+    assertTrue(updatePageBody.contains("UpdateStatusSheet"))
+    assertFalse("Customer update page must not expose SHA-256", updatePageBody.contains("SHA-256"))
+    assertFalse("Customer update page must not expose GitHub URLs", updatePageBody.contains("GitHub"))
+    assertFalse("Customer update page must not expose applicationId", updatePageBody.contains("applicationId"))
+  }
+
+  @Test
   fun `main activity renders webview host`() {
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("ilmora_webview").assertIsDisplayed()

@@ -118,8 +118,8 @@ class MainActivity : ComponentActivity() {
     super.onCreate(savedInstanceState)
     configureAppCheck(this, intent)
     enableEdgeToEdge(
-      statusBarStyle = SystemBarStyle.dark(0xFF0B1F47.toInt()),
-      navigationBarStyle = SystemBarStyle.light(0xFFFFFFFF.toInt(), 0xFF071530.toInt()),
+      statusBarStyle = SystemBarStyle.dark(0xFF0F5132.toInt()),
+      navigationBarStyle = SystemBarStyle.light(0xFFFFFFFF.toInt(), 0xFF0B1510.toInt()),
     )
 
     // Keep periodic WorkManager update checks aligned with config (6h when enabled).
@@ -298,7 +298,7 @@ fun IlmoraRootScreen(
           updateUiState =
             updateUiState.copy(
               statusMessage = null,
-              errorMessage = "Installation cancelled. Tap Install Verified APK to try again.",
+              errorMessage = "Installation cancelled. Tap Install Update to try again.",
             )
           pushUpdateStateToWebView()
         }
@@ -306,7 +306,7 @@ fun IlmoraRootScreen(
           updateUiState =
             updateUiState.copy(
               errorMessage = null,
-              statusMessage = "Android package installer completed.",
+              statusMessage = "Update installer completed.",
             )
           pushUpdateStateToWebView()
         }
@@ -320,7 +320,7 @@ fun IlmoraRootScreen(
           updateUiState.copy(
             needsUnknownSourcesPermission = false,
             errorMessage = null,
-            statusMessage = "Install permission enabled. Tap Install Verified APK to continue.",
+            statusMessage = "Install permission enabled. Tap Install Update to continue.",
           )
         pushUpdateStateToWebView()
       }
@@ -331,10 +331,10 @@ fun IlmoraRootScreen(
       runCatching {
           unknownSourcesSettingsLauncher.launch(UpdateManager.createUnknownSourcesSettingsIntent(context))
         }
-        .onFailure { err ->
+        .onFailure {
           updateUiState =
             updateUiState.copy(
-              errorMessage = err.localizedMessage ?: "Unable to open Unknown App Sources settings.",
+              errorMessage = "Unable to open install permission settings. Please try again.",
             )
           pushUpdateStateToWebView()
         }
@@ -345,7 +345,7 @@ fun IlmoraRootScreen(
           needsUnknownSourcesPermission = true,
           errorMessage = null,
           statusMessage =
-            "Enable 'Allow from this source' in Android Settings, then return and tap Install Verified APK.",
+            "Enable 'Allow from this source' in Android Settings, then return and tap Install Update.",
         )
       pushUpdateStateToWebView()
       return
@@ -361,15 +361,14 @@ fun IlmoraRootScreen(
             verifiedApkPath = apkFile.absolutePath,
             needsUnknownSourcesPermission = false,
             errorMessage = null,
-            statusMessage =
-              "Android package installer opened. Please confirm installation when prompted.",
+            statusMessage = "Installer opened. Please confirm installation when prompted.",
           )
         pushUpdateStateToWebView()
       }
-      .onFailure { err ->
+      .onFailure {
         updateUiState =
           updateUiState.copy(
-            errorMessage = err.localizedMessage ?: "Unable to open Android APK installer.",
+            errorMessage = "Unable to start installation right now. Please try again.",
           )
         pushUpdateStateToWebView()
       }
@@ -389,12 +388,12 @@ fun IlmoraRootScreen(
           )
           launchApkInstallFlow(verifiedFile)
         }
-        .onFailure { err ->
+        .onFailure {
           updateUiState =
             updateUiState.copy(
               verifiedApkPath = null,
               checksumVerified = false,
-              errorMessage = err.localizedMessage ?: "APK verification failed.",
+              errorMessage = "Unable to verify update package. Please try again.",
             )
           pushUpdateStateToWebView()
         }
@@ -405,7 +404,7 @@ fun IlmoraRootScreen(
     if (url.isBlank()) {
       updateUiState =
         updateUiState.copy(
-          errorMessage = "No verified APK download URL found. Check for updates first.",
+          errorMessage = "Unable to start update right now. Please check for updates again.",
         )
       pushUpdateStateToWebView()
       return
@@ -428,7 +427,7 @@ fun IlmoraRootScreen(
         downloading = true,
         progressPercent = 0,
         errorMessage = null,
-        statusMessage = "Downloading official ILMORA APK…",
+        statusMessage = "Downloading app update…",
       )
     pushUpdateStateToWebView()
 
@@ -472,13 +471,13 @@ fun IlmoraRootScreen(
                     checksumVerified = true,
                     verifiedApkPath = apkFile.absolutePath,
                     errorMessage = null,
-                    statusMessage = "SHA-256, package ID, version & signing certificate verified.",
+                    statusMessage = "Update verified and ready to install.",
                   )
                 pushUpdateStateToWebView()
                 launchApkInstallFlow(apkFile)
               }
             }
-            .onFailure { err ->
+            .onFailure {
               withContext(Dispatchers.Main) {
                 activeDownloadJob = null
                 updateUiState =
@@ -487,7 +486,7 @@ fun IlmoraRootScreen(
                     verifiedApkPath = null,
                     checksumVerified = false,
                     statusMessage = null,
-                    errorMessage = err.localizedMessage ?: "Update download or verification failed.",
+                    errorMessage = "Unable to complete the update right now. Please try again.",
                   )
                 pushUpdateStateToWebView()
               }
@@ -602,7 +601,7 @@ fun IlmoraRootScreen(
         updateUiState.copy(
           needsUnknownSourcesPermission = false,
           errorMessage = null,
-          statusMessage = "Install permission enabled. Tap Install Verified APK to continue.",
+          statusMessage = "Install permission enabled. Tap Install Update to continue.",
         )
     }
     val resumeJob =
@@ -930,7 +929,7 @@ fun IlmoraRootScreen(
             factory = { ctx ->
               WebView(ctx).apply {
                 webViewRef = this
-                setBackgroundColor(0xFFF3F6FA.toInt())
+                setBackgroundColor(0xFFF8FAF8.toInt())
 
                 settings.apply {
                   javaScriptEnabled = true
@@ -1615,20 +1614,16 @@ fun IlmoraRootScreen(
                 color = IlmoraRoyalBlue,
                 modifier = Modifier.testTag("update_dialog_title"),
               )
-              if (updateUiState.versionCode > 0) {
+              if (updateUiState.versionName.isNotBlank()) {
                 val sizeLabel =
                   if (updateUiState.apkSizeBytes > 0L) {
                     val mb = updateUiState.apkSizeBytes / (1024.0 * 1024.0)
                     String.format(java.util.Locale.US, " • %.1f MB", mb)
                   } else ""
                 Text(
-                  text =
-                    "Current: v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) → v${updateUiState.versionName} (${updateUiState.versionCode})" +
-                      (if (updateUiState.releaseDate.isNotBlank()) " • ${updateUiState.releaseDate}"
-                      else "") +
-                      sizeLabel,
+                  text = "Version ${updateUiState.versionName}$sizeLabel",
                   fontSize = 11.sp,
-                  color = Color(0xFF475569),
+                  color = IlmoraSlateText,
                 )
               }
             }
@@ -1653,29 +1648,40 @@ fun IlmoraRootScreen(
                   )
                 }
               }
-              if (updateUiState.apkSha256.isNotBlank()) {
+              if (updateUiState.checksumVerified) {
                 Surface(
                   color = Color(0xFFECFDF5),
                   shape = RoundedCornerShape(10.dp),
                   modifier = Modifier.fillMaxWidth(),
                 ) {
                   Text(
-                    text =
-                      if (updateUiState.checksumVerified) {
-                        "${stringResource(R.string.update_checksum_verified)}\nSHA-256: ${updateUiState.apkSha256.take(16)}…${updateUiState.apkSha256.takeLast(12)}"
-                      } else {
-                        "SHA-256 integrity check ready: ${updateUiState.apkSha256.take(16)}…"
-                      },
-                    fontSize = 10.sp,
+                    text = stringResource(R.string.update_checksum_verified),
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF065F46),
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                   )
                 }
               }
-              if (updateUiState.releaseNotes.isNotBlank()) {
+              val cleanNotes =
+                remember(updateUiState.releaseNotes) {
+                  updateUiState.releaseNotes
+                    .lineSequence()
+                    .map { it.trim() }
+                    .filter { line ->
+                      line.isNotBlank() &&
+                        !line.startsWith("---") &&
+                        !line.contains("http://", ignoreCase = true) &&
+                        !line.contains("https://", ignoreCase = true) &&
+                        !line.contains("sha-256", ignoreCase = true) &&
+                        !line.contains("sha256", ignoreCase = true) &&
+                        !Regex("^[0-9a-fA-F]{32,64}$").matches(line)
+                    }
+                    .joinToString("\n")
+                }
+              if (cleanNotes.isNotBlank()) {
                 Surface(
-                  color = Color(0xFFF3F6FA),
+                  color = IlmoraLightGrey,
                   shape = RoundedCornerShape(12.dp),
                   modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -1688,7 +1694,7 @@ fun IlmoraRootScreen(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                      text = updateUiState.releaseNotes,
+                      text = cleanNotes,
                       fontSize = 12.sp,
                       color = IlmoraSlateText,
                       lineHeight = 17.sp,
@@ -1712,14 +1718,14 @@ fun IlmoraRootScreen(
               if (updateUiState.statusMessage != null) {
                 Text(
                   text = updateUiState.statusMessage.orEmpty(),
-                  color = Color(0xFF0F766E),
+                  color = Color(0xFF065F46),
                   fontSize = 12.sp,
                   fontWeight = FontWeight.SemiBold,
                 )
               }
               if (updateUiState.errorMessage != null) {
                 Text(
-                  text = updateUiState.errorMessage.orEmpty(),
+                  text = "Unable to complete update right now. Please try again.",
                   color = Color(0xFFB91C1C),
                   fontSize = 12.sp,
                   fontWeight = FontWeight.SemiBold,
@@ -1738,7 +1744,7 @@ fun IlmoraRootScreen(
                       updateUiState =
                         updateUiState.copy(
                           downloading = false,
-                          statusMessage = "Download cancelled. Tap Update Now to resume.",
+                          statusMessage = "Download paused. Tap Update to try again.",
                           errorMessage = null,
                         )
                     },

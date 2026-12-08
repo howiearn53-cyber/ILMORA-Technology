@@ -7,38 +7,40 @@ import androidx.compose.runtime.Composable
 
 private val DarkColorScheme =
   darkColorScheme(
-    primary = IlmoraGold,
-    onPrimary = IlmoraNavyDeep,
-    secondary = IlmoraGoldWarm,
-    onSecondary = IlmoraNavyDeep,
-    tertiary = IlmoraNavyMid,
+    primary = IlmoraGoldWarm,
+    onPrimary = IlmoraEmeraldDeep,
+    secondary = IlmoraEmeraldMid,
+    onSecondary = IlmoraWhite,
+    tertiary = IlmoraEmerald,
     background = IlmoraDarkBg,
     onBackground = IlmoraWhite,
     surface = IlmoraDarkSurface,
     onSurface = IlmoraWhite,
-    surfaceVariant = IlmoraNavyMid,
+    surfaceVariant = IlmoraEmeraldDeep,
     onSurfaceVariant = ColorTokens.DarkMutedText,
+    outline = IlmoraEmeraldMid,
     error = IlmoraErrorRed,
   )
 
 private val LightColorScheme =
   lightColorScheme(
-    primary = IlmoraNavy,
+    primary = IlmoraEmerald,
     onPrimary = IlmoraWhite,
-    secondary = IlmoraGold,
-    onSecondary = IlmoraNavyDeep,
-    tertiary = IlmoraNavyMid,
-    background = IlmoraLightGrey,
+    secondary = IlmoraAmber,
+    onSecondary = IlmoraWhite,
+    tertiary = IlmoraEmeraldMid,
+    background = IlmoraIvoryBg,
     onBackground = IlmoraSlateText,
     surface = IlmoraWhite,
     onSurface = IlmoraSlateText,
-    surfaceVariant = IlmoraLightGrey,
+    surfaceVariant = IlmoraIvoryBg,
     onSurfaceVariant = IlmoraMutedText,
+    outline = IlmoraBorderSoft,
     error = IlmoraErrorRed,
   )
 
 private object ColorTokens {
-  val DarkMutedText = androidx.compose.ui.graphics.Color(0xFFCBD5E1)
+  val DarkMutedText = androidx.compose.ui.graphics.Color(0xFFD1DBD4)
 }
 
 @Composable

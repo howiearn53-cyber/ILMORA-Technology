@@ -2,21 +2,30 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val IlmoraNavy = Color(0xFF0B1F47)
-val IlmoraNavyMid = Color(0xFF132B5E)
-val IlmoraNavyDeep = Color(0xFF071530)
-val IlmoraGold = Color(0xFFD4AF37)
-val IlmoraGoldWarm = Color(0xFFF59E0B)
-val IlmoraGoldSoft = Color(0xFFFDF6DC)
+val IlmoraEmerald = Color(0xFF0F5132)
+val IlmoraEmeraldMid = Color(0xFF0D5C46)
+val IlmoraEmeraldDeep = Color(0xFF083B24)
+val IlmoraAmber = Color(0xFFB45309)
+val IlmoraGoldWarm = Color(0xFFD97706)
+val IlmoraAmberSoft = Color(0xFFFEF3C7)
+val IlmoraIvoryBg = Color(0xFFF8FAF8)
+val IlmoraBorderSoft = Color(0xFFE2E8E4)
+val IlmoraSuccessTint = Color(0xFFECFDF5)
+val IlmoraSuccessText = Color(0xFF065F46)
 
-// Preserved theme aliases mapped to upgraded Navy & Gold brand palette
-val IlmoraRoyalBlue = IlmoraNavy
-val IlmoraRoyalBlueDark = IlmoraNavyDeep
-val IlmoraOrange = IlmoraGold
+// Preserved theme aliases mapped to the high-contrast Light Mode Emerald & Amber system
+val IlmoraNavy = IlmoraEmerald
+val IlmoraNavyMid = IlmoraEmeraldMid
+val IlmoraNavyDeep = IlmoraEmeraldDeep
+val IlmoraGold = IlmoraGoldWarm
+val IlmoraGoldSoft = IlmoraAmberSoft
+val IlmoraRoyalBlue = IlmoraEmerald
+val IlmoraRoyalBlueDark = IlmoraEmeraldDeep
+val IlmoraOrange = IlmoraAmber
 val IlmoraWhite = Color(0xFFFFFFFF)
-val IlmoraLightGrey = Color(0xFFF8FAFC)
-val IlmoraDarkBg = Color(0xFF071226)
-val IlmoraDarkSurface = Color(0xFF0F2142)
-val IlmoraSlateText = Color(0xFF0F172A)
-val IlmoraMutedText = Color(0xFF475569)
-val IlmoraErrorRed = Color(0xFFDC2626)
+val IlmoraLightGrey = IlmoraIvoryBg
+val IlmoraDarkBg = Color(0xFF0B1510)
+val IlmoraDarkSurface = Color(0xFF13221A)
+val IlmoraSlateText = Color(0xFF111827)
+val IlmoraMutedText = Color(0xFF4B5563)
+val IlmoraErrorRed = Color(0xFFB91C1C)

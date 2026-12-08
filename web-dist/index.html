@@ -3,19 +3,72 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0B1F47" />
+  <meta name="theme-color" content="#0F5132" />
   <title>ILMORA HOME DELIVERY SERVICE — ILMORA TECHNOLOGIES</title>
 
   <style id="ilmora-core-css">
+    /* =========================================================================
+       SINGLE SOURCE OF TRUTH: ILMORA LIGHT-MODE DESIGN SYSTEM TOKENS
+       ========================================================================= */
     :root {
-      --ilmora-blue: #0B1F47;
-      --ilmora-blue-dark: #091B3E;
-      --ilmora-navy-mid: #0F2B63;
-      --ilmora-navy-light: #13367A;
-      --ilmora-orange: #D97706;
-      --ilmora-gold: #D4AF37;
-      --ilmora-white: #FFFFFF;
-      --ilmora-bg: #F3F6FA;
+      /* Surface & Border Tokens */
+      --ilmora-bg: #F8FAF8;
+      --ilmora-surface: #FFFFFF;
+      --ilmora-surface-alt: #F2F6F3;
+      --ilmora-border: #E2E8E4;
+      --ilmora-border-strong: #CBD5CE;
+
+      /* High-Contrast Brand Tokens (Forest Emerald + Warm Amber) */
+      --ilmora-primary: #0F5132;
+      --ilmora-primary-mid: #0D5C46;
+      --ilmora-primary-deep: #083B24;
+      --ilmora-primary-tint: #ECFDF5;
+      --ilmora-primary-tint-border: #A7F3D0;
+      --ilmora-on-primary: #FFFFFF;
+
+      --ilmora-accent: #B45309;
+      --ilmora-accent-bright: #D97706;
+      --ilmora-accent-soft: #FEF3C7;
+      --ilmora-accent-border: #FDE68A;
+
+      /* Typography & Contrast Tokens */
+      --ilmora-text: #111827;
+      --ilmora-text-muted: #4B5563;
+      --ilmora-text-subtle: #6B7280;
+
+      /* Semantic Status Tokens */
+      --ilmora-success-bg: #ECFDF5;
+      --ilmora-success-text: #065F46;
+      --ilmora-success-border: #A7F3D0;
+      --ilmora-danger-bg: #FEF2F2;
+      --ilmora-danger-text: #991B1B;
+      --ilmora-danger-solid: #B91C1C;
+      --ilmora-danger-border: #FECACA;
+      --ilmora-info-bg: #F0FDF4;
+      --ilmora-info-text: #0F5132;
+      --ilmora-info-border: #BBF7D0;
+
+      /* Legacy Token Aliases (Single Mapping — Zero Duplication) */
+      --ilmora-blue: var(--ilmora-primary);
+      --ilmora-blue-dark: var(--ilmora-primary-deep);
+      --ilmora-navy-mid: var(--ilmora-primary-mid);
+      --ilmora-navy-light: #146C43;
+      --ilmora-orange: var(--ilmora-accent);
+      --ilmora-gold: var(--ilmora-accent-bright);
+      --ilmora-white: var(--ilmora-surface);
+
+      /* Layout, Shape, Shadow & Motion Tokens */
+      --ilmora-radius-sm: 0.5rem;
+      --ilmora-radius-md: 0.75rem;
+      --ilmora-radius-lg: 1rem;
+      --ilmora-radius-xl: 1.5rem;
+      --ilmora-shadow-xs: 0 1px 2px rgba(17, 24, 39, 0.05);
+      --ilmora-shadow-sm: 0 2px 8px rgba(17, 24, 39, 0.06);
+      --ilmora-shadow-md: 0 6px 18px rgba(15, 81, 50, 0.10);
+      --ilmora-shadow-lg: 0 14px 28px rgba(17, 24, 39, 0.14);
+      --ilmora-transition: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+      /* Dynamic Typography Tokens */
       --ilmora-font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       --ilmora-font-scale: 1;
     }
@@ -34,10 +87,11 @@
       padding: 0;
       max-width: 100%;
       overflow-x: hidden;
-      background-color: #F3F6FA;
-      color: #0f172a;
-      font-family: var(--ilmora-font-family, 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+      background-color: var(--ilmora-bg);
+      color: var(--ilmora-text);
+      font-family: var(--ilmora-font-family);
       -webkit-text-size-adjust: 100%;
+      -webkit-font-smoothing: antialiased;
     }
 
     body[dir="rtl"] {
@@ -57,6 +111,88 @@
       border: 0;
       background: transparent;
       color: inherit;
+      transition: background-color var(--ilmora-transition), color var(--ilmora-transition), border-color var(--ilmora-transition), box-shadow var(--ilmora-transition), transform var(--ilmora-transition);
+    }
+
+    button svg {
+      pointer-events: none;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--ilmora-accent-bright);
+      outline-offset: 2px;
+    }
+
+    /* Reusable Design System Primitives */
+    .ilmora-card {
+      background-color: var(--ilmora-surface);
+      border: 1px solid var(--ilmora-border);
+      border-radius: var(--ilmora-radius-xl);
+      box-shadow: var(--ilmora-shadow-xs);
+      transition: box-shadow var(--ilmora-transition), border-color var(--ilmora-transition), transform var(--ilmora-transition);
+    }
+    .ilmora-card-hover:hover {
+      border-color: var(--ilmora-primary-tint-border);
+      box-shadow: var(--ilmora-shadow-md);
+    }
+    .ilmora-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      border-radius: var(--ilmora-radius-md);
+      font-weight: 800;
+      line-height: 1.2;
+      min-height: 2.5rem;
+      padding: 0.55rem 1rem;
+      font-size: 0.75rem;
+    }
+    .ilmora-btn-primary {
+      background-color: var(--ilmora-primary);
+      color: var(--ilmora-on-primary);
+      box-shadow: var(--ilmora-shadow-xs);
+    }
+    .ilmora-btn-primary:hover:not(:disabled) {
+      background-color: var(--ilmora-primary-deep);
+    }
+    .ilmora-btn-accent {
+      background-color: var(--ilmora-accent);
+      color: var(--ilmora-on-primary);
+      box-shadow: var(--ilmora-shadow-xs);
+    }
+    .ilmora-btn-accent:hover:not(:disabled) {
+      background-color: #92400E;
+    }
+    .ilmora-btn-secondary {
+      background-color: var(--ilmora-surface);
+      color: var(--ilmora-primary);
+      border: 1px solid var(--ilmora-border-strong);
+    }
+    .ilmora-btn-secondary:hover:not(:disabled) {
+      background-color: var(--ilmora-surface-alt);
+    }
+    .ilmora-btn-danger {
+      background-color: var(--ilmora-danger-solid);
+      color: var(--ilmora-on-primary);
+    }
+    .ilmora-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .ilmora-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 9999px;
+      font-size: 0.6875rem;
+      font-weight: 800;
+      border: 1px solid transparent;
     }
 
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -225,114 +361,114 @@
     .rounded-full { border-radius: 9999px; }
     .rounded-b-2xl { border-bottom-left-radius: 1rem; border-bottom-right-radius: 1rem; }
 
-    .border { border: 1px solid #e2e8f0; }
+    .border { border: 1px solid var(--ilmora-border); }
     .border-2 { border-width: 2px; border-style: solid; }
-    .border-t { border-top: 1px solid #e2e8f0; }
-    .border-b { border-bottom: 1px solid #e2e8f0; }
-    .border-slate-100 { border-color: #f1f5f9; }
-    .border-slate-200 { border-color: #e2e8f0; }
-    .border-slate-300 { border-color: #cbd5e1; }
-    .border-emerald-200 { border-color: #a7f3d0; }
+    .border-t { border-top: 1px solid var(--ilmora-border); }
+    .border-b { border-bottom: 1px solid var(--ilmora-border); }
+    .border-slate-100 { border-color: var(--ilmora-surface-alt); }
+    .border-slate-200 { border-color: var(--ilmora-border); }
+    .border-slate-300 { border-color: var(--ilmora-border-strong); }
+    .border-emerald-200 { border-color: var(--ilmora-success-border); }
     .border-emerald-300 { border-color: #6ee7b7; }
     .border-emerald-500 { border-color: #10b981; }
-    .border-rose-200 { border-color: #fecdd3; }
+    .border-rose-200 { border-color: var(--ilmora-danger-border); }
     .border-rose-300 { border-color: #fda4af; }
-    .border-amber-200 { border-color: #fde68a; }
+    .border-amber-200 { border-color: var(--ilmora-accent-border); }
     .border-amber-300 { border-color: #fcd34d; }
     .border-amber-400 { border-color: #fbbf24; }
-    .border-blue-200 { border-color: #bfdbfe; }
-    .border-blue-300 { border-color: #93c5fd; }
-    .border-orange-200 { border-color: #fed7aa; }
-    .border-\[\#1746A2\], .border-\[\#0B1F47\] { border-color: #0B1F47; }
-    .border-\[\#FF8A24\], .border-\[\#D97706\] { border-color: #D97706; }
-    .border-\[\#D4AF37\] { border-color: #D4AF37; }
+    .border-blue-200 { border-color: var(--ilmora-primary-tint-border); }
+    .border-blue-300 { border-color: #6ee7b7; }
+    .border-orange-200 { border-color: var(--ilmora-accent-border); }
+    .border-\[\#1746A2\], .border-\[\#0B1F47\] { border-color: var(--ilmora-primary); }
+    .border-\[\#FF8A24\], .border-\[\#D97706\] { border-color: var(--ilmora-accent-bright); }
+    .border-\[\#D4AF37\] { border-color: var(--ilmora-accent-bright); }
     .border-s-4 { border-inline-start-width: 4px; border-inline-start-style: solid; }
-    .border-white\/10 { border-color: rgba(255, 255, 255, 0.12); }
-    .border-white\/25 { border-color: rgba(255, 255, 255, 0.25); }
+    .border-white\/10 { border-color: rgba(255, 255, 255, 0.14); }
+    .border-white\/25 { border-color: rgba(255, 255, 255, 0.28); }
 
-    .bg-white { background-color: #FFFFFF; }
-    .bg-white\/10 { background-color: rgba(255, 255, 255, 0.1); }
-    .bg-white\/15 { background-color: rgba(255, 255, 255, 0.16); }
-    .bg-white\/20 { background-color: rgba(255, 255, 255, 0.22); }
-    .bg-white\/90 { background-color: rgba(255, 255, 255, 0.92); }
-    .bg-slate-50 { background-color: #f8fafc; }
-    .bg-slate-100 { background-color: #f1f5f9; }
-    .bg-slate-200 { background-color: #e2e8f0; }
-    .bg-slate-800 { background-color: #1e293b; }
-    .bg-slate-900 { background-color: #0f172a; }
-    .bg-slate-950 { background-color: #020617; }
-    .bg-\[\#0B1F47\] { background-color: #0B1F47; }
-    .bg-\[\#0F2B63\] { background-color: #0F2B63; }
-    .bg-\[\#F3F6FA\] { background-color: #F3F6FA; }
-    .bg-\[\#1746A2\] { background-color: #0B1F47; }
-    .bg-\[\#0F3178\] { background-color: #091B3E; }
-    .bg-\[\#FF8A24\], .bg-\[\#D97706\] { background-color: #D97706; }
-    .bg-\[\#D4AF37\] { background-color: #D4AF37; }
-    .bg-amber-50 { background-color: #fffbeb; }
-    .bg-amber-100 { background-color: #fef3c7; }
-    .bg-amber-500 { background-color: #F59E0B; }
-    .bg-emerald-50 { background-color: #ecfdf5; }
-    .bg-emerald-100 { background-color: #d1fae5; }
-    .bg-emerald-400 { background-color: #34d399; }
-    .bg-emerald-600 { background-color: #059669; }
-    .bg-sky-50 { background-color: #f0f9ff; }
-    .bg-sky-100 { background-color: #e0f2fe; }
-    .bg-sky-600 { background-color: #0284c7; }
-    .bg-indigo-100 { background-color: #e0e7ff; }
-    .bg-indigo-600 { background-color: #4f46e5; }
-    .bg-teal-50 { background-color: #eff6ff; }
-    .bg-teal-100 { background-color: #dbeafe; }
-    .bg-rose-50 { background-color: #fff1f2; }
-    .bg-rose-100 { background-color: #ffe4e6; }
-    .bg-rose-600 { background-color: #e11d48; }
-    .bg-blue-50 { background-color: #eff6ff; }
-    .bg-blue-100 { background-color: #dbeafe; }
-    .bg-orange-50 { background-color: #fff7ed; }
-    .bg-orange-100 { background-color: #ffedd5; }
+    .bg-white { background-color: var(--ilmora-surface); }
+    .bg-white\/10 { background-color: rgba(255, 255, 255, 0.12); }
+    .bg-white\/15 { background-color: rgba(255, 255, 255, 0.18); }
+    .bg-white\/20 { background-color: rgba(255, 255, 255, 0.24); }
+    .bg-white\/90 { background-color: rgba(255, 255, 255, 0.94); }
+    .bg-slate-50 { background-color: var(--ilmora-surface-alt); }
+    .bg-slate-100 { background-color: #EBF1ED; }
+    .bg-slate-200 { background-color: var(--ilmora-border); }
+    .bg-slate-800 { background-color: #1F2937; }
+    .bg-slate-900 { background-color: var(--ilmora-text); }
+    .bg-slate-950 { background-color: #030712; }
+    .bg-\[\#0B1F47\] { background-color: var(--ilmora-primary); }
+    .bg-\[\#0F2B63\] { background-color: var(--ilmora-primary-mid); }
+    .bg-\[\#F3F6FA\] { background-color: var(--ilmora-bg); }
+    .bg-\[\#1746A2\] { background-color: var(--ilmora-primary); }
+    .bg-\[\#0F3178\] { background-color: var(--ilmora-primary-deep); }
+    .bg-\[\#FF8A24\], .bg-\[\#D97706\] { background-color: var(--ilmora-accent); }
+    .bg-\[\#D4AF37\] { background-color: var(--ilmora-accent-bright); }
+    .bg-amber-50 { background-color: #FFFBEB; }
+    .bg-amber-100 { background-color: var(--ilmora-accent-soft); }
+    .bg-amber-500 { background-color: var(--ilmora-accent-bright); }
+    .bg-emerald-50 { background-color: var(--ilmora-success-bg); }
+    .bg-emerald-100 { background-color: #D1FAE5; }
+    .bg-emerald-400 { background-color: #34D399; }
+    .bg-emerald-600 { background-color: var(--ilmora-primary-mid); }
+    .bg-sky-50 { background-color: #F0FDF4; }
+    .bg-sky-100 { background-color: #DCFCE7; }
+    .bg-sky-600 { background-color: var(--ilmora-primary-mid); }
+    .bg-indigo-100 { background-color: #E0E7FF; }
+    .bg-indigo-600 { background-color: #4F46E5; }
+    .bg-teal-50 { background-color: var(--ilmora-primary-tint); }
+    .bg-teal-100 { background-color: #D1FAE5; }
+    .bg-rose-50 { background-color: var(--ilmora-danger-bg); }
+    .bg-rose-100 { background-color: #FFE4E6; }
+    .bg-rose-600 { background-color: var(--ilmora-danger-solid); }
+    .bg-blue-50 { background-color: var(--ilmora-info-bg); }
+    .bg-blue-100 { background-color: #DCFCE7; }
+    .bg-orange-50 { background-color: #FFF7ED; }
+    .bg-orange-100 { background-color: #FFEDD5; }
 
-    .text-white { color: #FFFFFF; }
-    .text-slate-200 { color: #e2e8f0; }
-    .text-slate-300 { color: #cbd5e1; }
-    .text-slate-400 { color: #94a3b8; }
-    .text-slate-500 { color: #64748b; }
-    .text-slate-600 { color: #475569; }
-    .text-slate-700 { color: #334155; }
-    .text-slate-800 { color: #1e293b; }
-    .text-slate-900 { color: #0f172a; }
-    .text-slate-950 { color: #020617; }
-    .text-\[\#1746A2\], .text-\[\#0B1F47\] { color: #0B1F47; }
-    .text-\[\#FF8A24\], .text-\[\#D97706\] { color: #D97706; }
-    .text-\[\#D4AF37\] { color: #D4AF37; }
-    .text-amber-400 { color: #fbbf24; }
-    .text-amber-500 { color: #f59e0b; }
-    .text-amber-600 { color: #d97706; }
-    .text-amber-700 { color: #b45309; }
-    .text-amber-800 { color: #92400e; }
-    .text-amber-900 { color: #78350f; }
-    .text-emerald-600 { color: #059669; }
-    .text-emerald-700 { color: #047857; }
-    .text-emerald-800 { color: #065f46; }
-    .text-emerald-900 { color: #064e3b; }
-    .text-emerald-950 { color: #022c22; }
-    .text-sky-100 { color: #e0f2fe; }
-    .text-sky-700 { color: #0369a1; }
-    .text-sky-800 { color: #075985; }
-    .text-sky-900 { color: #0c4a6e; }
-    .text-indigo-900 { color: #312e81; }
-    .text-teal-100 { color: #dbeafe; }
-    .text-teal-200 { color: #bfdbfe; }
-    .text-teal-700 { color: #0B1F47; }
-    .text-teal-800 { color: #1e40af; }
-    .text-rose-600 { color: #e11d48; }
-    .text-rose-700 { color: #be123c; }
-    .text-rose-800 { color: #9f1239; }
+    .text-white { color: var(--ilmora-on-primary); }
+    .text-slate-200 { color: #E5E7EB; }
+    .text-slate-300 { color: #D1D5DB; }
+    .text-slate-400 { color: var(--ilmora-text-subtle); }
+    .text-slate-500 { color: var(--ilmora-text-muted); }
+    .text-slate-600 { color: var(--ilmora-text-muted); }
+    .text-slate-700 { color: #374151; }
+    .text-slate-800 { color: #1F2937; }
+    .text-slate-900 { color: var(--ilmora-text); }
+    .text-slate-950 { color: #030712; }
+    .text-\[\#1746A2\], .text-\[\#0B1F47\] { color: var(--ilmora-primary); }
+    .text-\[\#FF8A24\], .text-\[\#D97706\] { color: var(--ilmora-accent); }
+    .text-\[\#D4AF37\] { color: var(--ilmora-accent); }
+    .text-amber-400 { color: #FBBF24; }
+    .text-amber-500 { color: var(--ilmora-accent-bright); }
+    .text-amber-600 { color: var(--ilmora-accent); }
+    .text-amber-700 { color: var(--ilmora-accent); }
+    .text-amber-800 { color: #92400E; }
+    .text-amber-900 { color: #78350F; }
+    .text-emerald-600 { color: var(--ilmora-primary-mid); }
+    .text-emerald-700 { color: var(--ilmora-primary); }
+    .text-emerald-800 { color: var(--ilmora-success-text); }
+    .text-emerald-900 { color: var(--ilmora-primary-deep); }
+    .text-emerald-950 { color: #022C22; }
+    .text-sky-100 { color: #DCFCE7; }
+    .text-sky-700 { color: var(--ilmora-primary); }
+    .text-sky-800 { color: var(--ilmora-primary-deep); }
+    .text-sky-900 { color: var(--ilmora-primary-deep); }
+    .text-indigo-900 { color: #312E81; }
+    .text-teal-100 { color: #ECFDF5; }
+    .text-teal-200 { color: #D1FAE5; }
+    .text-teal-700 { color: var(--ilmora-primary); }
+    .text-teal-800 { color: var(--ilmora-primary-deep); }
+    .text-rose-600 { color: var(--ilmora-danger-solid); }
+    .text-rose-700 { color: var(--ilmora-danger-solid); }
+    .text-rose-800 { color: var(--ilmora-danger-text); }
     .text-rose-900 { color: #881337; }
-    .text-blue-800 { color: #1e40af; }
-    .text-blue-900 { color: #1e3a8a; }
-    .text-emerald-100 { color: #d1fae5; }
-    .text-orange-100 { color: #ffedd5; }
-    .text-orange-700 { color: #c2410c; }
-    .text-orange-800 { color: #9a3412; }
+    .text-blue-800 { color: var(--ilmora-primary); }
+    .text-blue-900 { color: var(--ilmora-primary-deep); }
+    .text-emerald-100 { color: #D1FAE5; }
+    .text-orange-100 { color: #FFEDD5; }
+    .text-orange-700 { color: #C2410C; }
+    .text-orange-800 { color: #9A3412; }
 
     .text-\[9px\] { font-size: 9px; line-height: 12px; }
     .text-\[10px\] { font-size: 10px; line-height: 14px; }
@@ -416,26 +552,28 @@
     }
 
     header.ilmora-header {
-      background: linear-gradient(90deg, #091B3E 0%, #0B1F47 64%, #D97706 100%);
-      border-bottom: 1px solid rgba(212, 175, 55, 0.35);
+      background: linear-gradient(105deg, var(--ilmora-primary-deep) 0%, var(--ilmora-primary) 62%, var(--ilmora-primary-mid) 100%);
+      border-bottom: 2px solid var(--ilmora-accent-bright);
     }
     .ilmora-hero {
-      background: linear-gradient(135deg, #091B3E 0%, #0F2B63 60%, #D97706 100%);
-      border: 1px solid rgba(212, 175, 55, 0.45);
+      background: linear-gradient(135deg, var(--ilmora-primary-deep) 0%, var(--ilmora-primary) 62%, var(--ilmora-primary-mid) 100%);
+      border: 1px solid rgba(217, 119, 6, 0.35);
+      box-shadow: var(--ilmora-shadow-md);
     }
     .ilmora-modal-backdrop {
-      background-color: rgba(15, 23, 42, 0.72);
+      background-color: rgba(17, 24, 39, 0.65);
+      backdrop-filter: blur(3px);
     }
 
     input[type="text"], input[type="tel"], input[type="email"], input[type="password"], input[type="search"], input[type="number"], input[type="date"], input[type="url"], select, textarea {
-      background-color: #ffffff;
-      color: #0f172a;
-      border: 1px solid #cbd5e1;
+      background-color: var(--ilmora-surface);
+      color: var(--ilmora-text);
+      border: 1px solid var(--ilmora-border-strong);
       outline: none;
     }
     input:focus, select:focus, textarea:focus {
-      border-color: #0B1F47;
-      box-shadow: 0 0 0 2px rgba(11, 31, 71, 0.16);
+      border-color: var(--ilmora-primary);
+      box-shadow: 0 0 0 2px rgba(15, 81, 50, 0.16);
     }
     #searchInput {
       border: 0 !important;
@@ -449,7 +587,7 @@
     }
 
     table { border-collapse: collapse; width: 100%; }
-    .divide-y > :not([hidden]) ~ :not([hidden]) { border-top: 1px solid #f1f5f9; }
+    .divide-y > :not([hidden]) ~ :not([hidden]) { border-top: 1px solid var(--ilmora-border); }
 
     /* 4-Stage Visual Order Timeline */
     .ilmora-timeline {
@@ -474,31 +612,31 @@
       justify-content: center;
       font-size: 11px;
       font-weight: 900;
-      border: 2px solid #cbd5e1;
-      background: #ffffff;
-      color: #64748b;
+      border: 2px solid var(--ilmora-border-strong);
+      background: var(--ilmora-surface);
+      color: var(--ilmora-text-muted);
       z-index: 2;
     }
     .ilmora-tl-dot.done {
-      background: #0B1F47;
-      border-color: #0B1F47;
-      color: #ffffff;
+      background: var(--ilmora-primary);
+      border-color: var(--ilmora-primary);
+      color: var(--ilmora-on-primary);
     }
     .ilmora-tl-dot.active {
-      background: #D97706;
-      border-color: #D4AF37;
-      color: #ffffff;
-      box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.22);
+      background: var(--ilmora-accent);
+      border-color: var(--ilmora-accent-bright);
+      color: var(--ilmora-on-primary);
+      box-shadow: 0 0 0 4px rgba(180, 83, 9, 0.2);
     }
     .ilmora-tl-bar {
       height: 3px;
       width: 100%;
-      background: #e2e8f0;
+      background: var(--ilmora-border);
       border-radius: 9999px;
       margin-top: 0.35rem;
     }
-    .ilmora-tl-bar.done { background: #0B1F47; }
-    .ilmora-tl-bar.active { background: #D97706; }
+    .ilmora-tl-bar.done { background: var(--ilmora-primary); }
+    .ilmora-tl-bar.active { background: var(--ilmora-accent); }
 
     /* Interactive Map Container */
     .ilmora-map-canvas {
@@ -507,8 +645,8 @@
       height: 290px;
       border-radius: 1rem;
       overflow: hidden;
-      background: #e8eef7;
-      border: 1px solid #cbd5e1;
+      background: #E8F0EB;
+      border: 1px solid var(--ilmora-border-strong);
     }
 
     @keyframes spin {
@@ -517,8 +655,8 @@
     .ilmora-spinner {
       width: 28px;
       height: 28px;
-      border: 3px solid #dbeafe;
-      border-top-color: #0B1F47;
+      border: 3px solid var(--ilmora-primary-tint-border);
+      border-top-color: var(--ilmora-primary);
       border-radius: 50%;
       animation: spin 0.75s linear infinite;
       margin: 0 auto;
@@ -579,26 +717,26 @@
     }
 
     .ilmora-admin-navy {
-      background: linear-gradient(180deg, #091B3E 0%, #0F2B63 62%, #13367A 100%);
-      color: #FFFFFF;
+      background: linear-gradient(180deg, var(--ilmora-primary-deep) 0%, var(--ilmora-primary) 62%, var(--ilmora-primary-mid) 100%);
+      color: var(--ilmora-on-primary);
     }
     .ilmora-drawer-backdrop {
-      background-color: rgba(9, 27, 62, 0.58);
+      background-color: rgba(8, 59, 36, 0.56);
     }
     .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
     .break-all { word-break: break-all; }
-    .shadow-sm { box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.05); }
+    .shadow-sm { box-shadow: var(--ilmora-shadow-xs); }
     .mb-1\.5 { margin-bottom: 0.375rem; }
     .min-w-\[200px\] { min-width: 200px; }
     .max-h-40 { max-height: 10rem; }
     .max-h-60 { max-height: 15rem; }
     .max-h-72 { max-height: 18rem; }
     .max-h-80 { max-height: 20rem; }
-    .bg-slate-700 { background-color: #334155; }
-    .border-slate-700 { border-color: #334155; }
-    .bg-slate-900 { background-color: #0F172A; }
-    .text-slate-200 { color: #E2E8F0; }
-    .text-slate-300 { color: #CBD5E1; }
+    .bg-slate-700 { background-color: #374151; }
+    .border-slate-700 { border-color: #374151; }
+    .bg-slate-900 { background-color: var(--ilmora-text); }
+    .text-slate-200 { color: #E5E7EB; }
+    .text-slate-300 { color: #D1D5DB; }
     .bg-indigo-50 { background-color: #EEF2FF; }
     .text-indigo-800 { color: #3730A3; }
     .border-indigo-200 { border-color: #C7D2FE; }
@@ -610,8 +748,8 @@
     .border-violet-200 { border-color: #DDD6FE; }
     .border-rose-500 { border-color: #F43F5E; }
     .align-top { vertical-align: top; }
-    .hover\:bg-slate-50:hover { background-color: #F8FAFC; }
-    .hover\:bg-blue-50:hover { background-color: #EFF6FF; }
+    .hover\:bg-slate-50:hover { background-color: var(--ilmora-surface-alt); }
+    .hover\:bg-blue-50:hover { background-color: var(--ilmora-primary-tint); }
 
     @media print {
       header, nav, .no-print, #adminDesktopSidebar, #adminMobileDrawer { display: none !important; }
@@ -623,28 +761,29 @@
       bottom: calc(4.15rem + env(safe-area-inset-bottom, 0px));
     }
 
-    /* Universal Dark Mode Surface Overrides */
+    /* Universal Dark Mode Surface Overrides (activated only when user selects dark mode) */
     html[data-theme="dark"], html[data-theme="dark"] body {
-      background-color: #0F172A !important;
+      background-color: #0B1510 !important;
       color: #F8FAFC !important;
     }
     html[data-theme="dark"] .bg-white,
+    html[data-theme="dark"] .ilmora-card,
     html[data-theme="dark"] #mobileBottomNav,
     html[data-theme="dark"] #moreMenuDropdown,
     html[data-theme="dark"] #searchAutocompleteBox {
-      background-color: #1E293B !important;
+      background-color: #13221A !important;
       color: #F8FAFC !important;
     }
     html[data-theme="dark"] .bg-\[\#F3F6FA\],
     html[data-theme="dark"] .bg-slate-50,
     html[data-theme="dark"] .bg-slate-100 {
-      background-color: #172133 !important;
+      background-color: #0E1B14 !important;
     }
     html[data-theme="dark"] .bg-blue-50,
     html[data-theme="dark"] .bg-sky-50,
     html[data-theme="dark"] .bg-amber-50,
     html[data-theme="dark"] .bg-emerald-50 {
-      background-color: #1B2840 !important;
+      background-color: #183024 !important;
     }
     html[data-theme="dark"] .text-slate-900,
     html[data-theme="dark"] .text-slate-800,
@@ -654,11 +793,11 @@
     html[data-theme="dark"] .text-slate-600,
     html[data-theme="dark"] .text-slate-500,
     html[data-theme="dark"] .text-slate-400 {
-      color: #CBD5E1 !important;
+      color: #CBD5D0 !important;
     }
     html[data-theme="dark"] .text-\[\#1746A2\],
     html[data-theme="dark"] .text-\[\#0B1F47\] {
-      color: #93C5FD !important;
+      color: #6EE7B7 !important;
     }
     html[data-theme="dark"] .text-\[\#FF8A24\],
     html[data-theme="dark"] .text-\[\#D97706\],
@@ -670,7 +809,7 @@
     html[data-theme="dark"] .border-slate-200,
     html[data-theme="dark"] .border-slate-300,
     html[data-theme="dark"] .border-blue-200 {
-      border-color: #334155 !important;
+      border-color: #244032 !important;
     }
     html[data-theme="dark"] input[type="text"],
     html[data-theme="dark"] input[type="tel"],
@@ -682,16 +821,16 @@
     html[data-theme="dark"] input[type="url"],
     html[data-theme="dark"] select,
     html[data-theme="dark"] textarea {
-      background-color: #0F172A !important;
+      background-color: #0B1510 !important;
       color: #F8FAFC !important;
-      border-color: #475569 !important;
+      border-color: #365745 !important;
     }
     html[data-theme="dark"] #searchInput {
       color: #F8FAFC !important;
     }
     html[data-theme="dark"] #searchInputWrap {
-      background-color: #0F172A !important;
-      border: 1px solid #475569 !important;
+      background-color: #0B1510 !important;
+      border: 1px solid #365745 !important;
     }
 
     /* Automatic Device Performance Mode (reduces GPU compositing overhead on constrained devices) */
@@ -733,11 +872,11 @@
                 class="flex items-center gap-2.5 text-start group select-none min-w-0">
           <div class="w-11 h-11 rounded-2xl bg-white flex items-center justify-center shadow-md shrink-0">
             <svg width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-              <rect width="36" height="36" rx="9" fill="#0B1F47"/>
+              <rect width="36" height="36" rx="9" fill="#0F5132"/>
               <path d="M8 14H28L26 27C25.8 28.2 24.8 29 23.6 29H12.4C11.2 29 10.2 28.2 10 27L8 14Z" fill="#FFFFFF"/>
-              <path d="M13 14V11.8C13 9.1 15.2 7 18 7C20.8 7 23 9.1 23 11.8V14" stroke="#D4AF37" stroke-width="2.4" stroke-linecap="round"/>
-              <path d="M12.2 20L15.2 17.2L17.4 21L20.4 17.2" stroke="#0B1F47" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M21.2 23H25.4M22.6 25.5H27" stroke="#D4AF37" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M13 14V11.8C13 9.1 15.2 7 18 7C20.8 7 23 9.1 23 11.8V14" stroke="#D97706" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M12.2 20L15.2 17.2L17.4 21L20.4 17.2" stroke="#0F5132" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M21.2 23H25.4M22.6 25.5H27" stroke="#D97706" stroke-width="1.8" stroke-linecap="round"/>
             </svg>
           </div>
           <div class="min-w-0">
@@ -746,7 +885,7 @@
             </div>
             <div class="flex items-center gap-2 mt-1 flex-wrap">
               <span class="text-[11px] text-teal-100 font-semibold">ILMORA TECHNOLOGIES</span>
-              <span class="text-[10px] font-extrabold bg-amber-500 text-slate-950 px-2 py-0.5 rounded-full">
+              <span class="text-[10px] font-extrabold bg-amber-100 text-slate-950 px-2 py-0.5 rounded-full">
                 MAKLI ONLY • FREE DELIVERY
               </span>
             </div>
@@ -802,7 +941,7 @@
         </div>
         <div class="sm:col-span-4 flex items-center justify-between bg-white/15 border border-white/25 rounded-xl px-3 py-2 text-xs font-extrabold">
           <span id="zonePillText">📍 Zone: Makli Only</span>
-          <span class="bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full">FREE DELIVERY (Rs. 0)</span>
+          <span class="bg-amber-100 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full">FREE DELIVERY (Rs. 0)</span>
         </div>
       </div>
     </div>
@@ -831,7 +970,7 @@
       <button id="mCartBtn" type="button" class="relative flex flex-col items-center justify-center text-xs font-bold text-slate-600">
         <span class="text-base">🛒</span>
         <span id="mCartLbl">Cart</span>
-        <span id="mCartCount" class="absolute top-0.5 right-2 bg-amber-500 text-slate-950 text-[10px] font-black px-1.5 rounded-full">0</span>
+        <span id="mCartCount" class="absolute top-0.5 right-2 bg-amber-100 text-slate-950 border border-amber-300 text-[10px] font-black px-1.5 rounded-full">0</span>
       </button>
       <button id="mAccountBtn" type="button" class="relative flex flex-col items-center justify-center text-xs font-bold text-slate-600">
         <span class="text-base">👤</span>
@@ -2293,7 +2432,37 @@
           viewMyOrdersBtn: "View My Orders",
           menuAssistant: "Smart Shop Assistant",
           menuFamilyList: "Family Shopping List",
-          menuAppUpdate: "App Update"
+          menuAppUpdate: "App Update",
+          ilmoraMenuTitle: "ILMORA Menu",
+          fullDetailsBtn: "Full Details",
+          updateSubtitle: "Keep ILMORA fast, secure, and up to date",
+          updateCheckingTitle: "Checking for updates...",
+          updateCheckingSub: "Please wait a moment while we check for the latest release.",
+          updateAvailableTitle: "Update Available",
+          updateAvailableDesc: "A newer version of ILMORA is ready for your device.",
+          updateNotAvailableTitle: "Update not available",
+          updateNotAvailableDesc: "App is up to date",
+          updateFailedTitle: "Update check unavailable",
+          updateFailedDesc: "Unable to check right now. Please try again.",
+          updateDownloadingTitle: "Downloading update...",
+          updateReadyTitle: "Ready to install",
+          updateReadyDesc: "Your update is ready. Tap below to finish installing.",
+          updatePermTitle: "Install permission needed",
+          updatePermDesc: "Allow app installs from ILMORA in Android settings to continue.",
+          updateBtn: "Update",
+          updateCheckBtn: "Check for Updates",
+          updateCheckAgainBtn: "Check Again",
+          updateCloseOkBtn: "OK",
+          updateCancelBtn: "Cancel",
+          updateInstallBtn: "Install Update",
+          updatePermBtn: "Allow & Continue",
+          updateLaterBtn: "Later",
+          updateMandatoryTag: "Required",
+          updateImportantTag: "Recommended",
+          updateLatestTag: "New Version",
+          updateVersionLabel: "Current Version",
+          updateNewVersionLabel: "New Version",
+          updateWhatsNew: "What's New"
         },
         ur: {
           loginSignUp: "لاگ ان / سائن اپ",
@@ -2363,7 +2532,37 @@
           viewMyOrdersBtn: "میرے آرڈرز دیکھیں",
           menuAssistant: "اسمارٹ شاپ اسسٹنٹ",
           menuFamilyList: "فیملی شاپنگ لسٹ",
-          menuAppUpdate: "ایپ اپ ڈیٹ"
+          menuAppUpdate: "ایپ اپ ڈیٹ",
+          ilmoraMenuTitle: "المورا مینو",
+          fullDetailsBtn: "مکمل تفصیل",
+          updateSubtitle: "المورا ایپ کو تیز اور محفوظ رکھنے کے لیے اپ ڈیٹ چیک کریں",
+          updateCheckingTitle: "اپڈیٹ چیک کی جا رہی ہے...",
+          updateCheckingSub: "براہ کرم انتظار کریں، نئے ورژن کی جانچ ہو رہی ہے۔",
+          updateAvailableTitle: "نئی اپ ڈیٹ دستیاب ہے",
+          updateAvailableDesc: "المورا ایپ کا نیا ورژن انسٹال کرنے کے لیے تیار ہے۔",
+          updateNotAvailableTitle: "کوئی اپڈیٹ دستیاب نہیں",
+          updateNotAvailableDesc: "ایپ اپ ٹو ڈیٹ ہے",
+          updateFailedTitle: "اپڈیٹ چیک نہیں ہو سکی",
+          updateFailedDesc: "اس وقت اپڈیٹ چیک نہیں ہو سکی۔ براہ کرم دوبارہ کوشش کریں۔",
+          updateDownloadingTitle: "اپڈیٹ ڈاؤن لوڈ ہو رہی ہے...",
+          updateReadyTitle: "انسٹال کے لیے تیار",
+          updateReadyDesc: "اپڈیٹ تیار ہے۔ مکمل کرنے کے لیے نیچے بٹن دبائیں۔",
+          updatePermTitle: "انسٹال کی اجازت درکار ہے",
+          updatePermDesc: "جاری رکھنے کے لیے فون کی سیٹنگز میں انسٹال کی اجازت دیں۔",
+          updateBtn: "اپڈیٹ کریں",
+          updateCheckBtn: "اپڈیٹ چیک کریں",
+          updateCheckAgainBtn: "دوبارہ چیک کریں",
+          updateCloseOkBtn: "ٹھیک ہے",
+          updateCancelBtn: "منسوخ کریں",
+          updateInstallBtn: "اپڈیٹ انسٹال کریں",
+          updatePermBtn: "اجازت دیں اور آگے بڑھیں",
+          updateLaterBtn: "بعد میں",
+          updateMandatoryTag: "ضروری",
+          updateImportantTag: "اہم",
+          updateLatestTag: "نیا ورژن",
+          updateVersionLabel: "موجودہ ورژن",
+          updateNewVersionLabel: "نیا ورژن",
+          updateWhatsNew: "نئی خصوصیات"
         }
       };
 
@@ -2438,6 +2637,483 @@
         if (st === "Out for Delivery") return "bg-indigo-100 text-indigo-900 border-slate-200";
         if (st === "Delivered") return "bg-emerald-100 text-emerald-900 border-emerald-200";
         return "bg-rose-100 text-rose-900 border-rose-200";
+      }
+
+      /* =======================================================================
+         3B. SHARED REUSABLE UI COMPONENTS & CENTRALIZED UPDATE CONTROLLER
+         (Single Source of Truth — Zero Duplication Across Views)
+         ======================================================================= */
+      function svgIcon(name, cls) {
+        var c = cls || "w-4 h-4 shrink-0";
+        var paths = {
+          back: '<path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+          eye: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="2.8" stroke="currentColor" stroke-width="1.9"/>',
+          heart: '<path d="M12 20s-7-4.5-9-9.2C1.6 7.4 3.9 4.5 7.2 4.5c1.9 0 3.6 1 4.8 2.6 1.2-1.6 2.9-2.6 4.8-2.6 3.3 0 5.6 2.9 4.2 6.3-2 4.7-9 9.2-9 9.2Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>',
+          heartFilled: '<path d="M12 20s-7-4.5-9-9.2C1.6 7.4 3.9 4.5 7.2 4.5c1.9 0 3.6 1 4.8 2.6 1.2-1.6 2.9-2.6 4.8-2.6 3.3 0 5.6 2.9 4.2 6.3-2 4.7-9 9.2-9 9.2Z" fill="#DC2626" stroke="#DC2626" stroke-width="1.5" stroke-linejoin="round"/>',
+          cart: '<path d="M6 6h14l-1.5 8.5H8L6 4H3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="18.5" r="1.4" fill="currentColor"/><circle cx="17" cy="18.5" r="1.4" fill="currentColor"/>',
+          sparkles: '<path d="M12 3l1.7 4.8L18.5 9.5l-4.8 1.7L12 16l-1.7-4.8L5.5 9.5l4.8-1.7L12 3Zm6.5 12l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9.9-2.4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+          list: '<path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>',
+          refresh: '<path d="M20 11a8 8 0 0 0-14.6-4.5L3 9m0-5v5h5M4 13a8 8 0 0 0 14.6 4.5L21 15m0 5v-5h-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+          checkCircle: '<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M8.5 12.2l2.3 2.3 4.8-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+          alertCircle: '<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 8v4.5M12 16h.01" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>',
+          download: '<path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+          user: '<circle cx="12" cy="8.5" r="3.5" stroke="currentColor" stroke-width="2"/><path d="M5 19.5c1.5-3.3 4.2-4.8 7-4.8s5.5 1.5 7 4.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+          star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+          close: '<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+          truck: '<path d="M3 7h11v9H3V7Zm11 3h4l3 3v3h-7v-6Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="7.5" cy="18" r="1.6" stroke="currentColor" stroke-width="1.8"/><circle cx="17.5" cy="18" r="1.6" stroke="currentColor" stroke-width="1.8"/>'
+        };
+        return '<svg class="' + esc(c) + '" viewBox="0 0 24 24" fill="none" aria-hidden="true">' + (paths[name] || paths.checkCircle) + "</svg>";
+      }
+
+      function StatusBadge(opts) {
+        var o = opts || {};
+        var toneMap = {
+          success: "bg-emerald-50 text-emerald-800 border-emerald-200",
+          warning: "bg-amber-100 text-amber-950 border-amber-300",
+          danger: "bg-rose-50 text-rose-800 border-rose-200",
+          info: "bg-emerald-50 text-[#0F5132] border-emerald-200",
+          neutral: "bg-slate-100 text-slate-700 border-slate-200"
+        };
+        var toneCls = o.customCls || toneMap[o.tone || "neutral"] || toneMap.neutral;
+        return '<span class="ilmora-badge border ' + toneCls + (o.className ? " " + o.className : "") + '">' +
+          (o.icon ? svgIcon(o.icon, "w-3.5 h-3.5 shrink-0") : "") +
+          "<span>" + esc(o.label || "") + "</span>" +
+        "</span>";
+      }
+
+      function ActionButton(opts) {
+        var o = opts || {};
+        var variantMap = {
+          primary: "ilmora-btn ilmora-btn-primary",
+          accent: "ilmora-btn ilmora-btn-accent",
+          secondary: "ilmora-btn ilmora-btn-secondary",
+          danger: "ilmora-btn ilmora-btn-danger",
+          ghost: "ilmora-btn bg-transparent text-[#0F5132] hover:bg-emerald-50",
+          disabled: "ilmora-btn bg-slate-200 text-slate-500 cursor-not-allowed"
+        };
+        var cls = (o.disabled ? variantMap.disabled : (variantMap[o.variant || "primary"] || variantMap.primary)) +
+          (o.size === "sm" ? " px-3 py-1.5 text-xs" : (o.size === "lg" ? " px-5 py-3 text-sm" : " px-4 py-2.5 text-xs")) +
+          (o.fullWidth ? " w-full" : "") +
+          (o.className ? " " + o.className : "");
+        var attrs = "";
+        if (o.id) attrs += ' id="' + esc(o.id) + '"';
+        if (o.ariaLabel) attrs += ' aria-label="' + esc(o.ariaLabel) + '"';
+        if (o.disabled) attrs += " disabled";
+        if (o.attrs) attrs += " " + o.attrs;
+        return '<button type="' + esc(o.type || "button") + '" class="' + cls + '"' + attrs + ">" +
+          (o.icon ? svgIcon(o.icon, "w-4 h-4 shrink-0") : "") +
+          "<span>" + (o.rawLabel != null ? o.rawLabel : esc(o.label || "")) + "</span>" +
+        "</button>";
+      }
+
+      function SectionHeader(opts) {
+        var o = opts || {};
+        var backBtn = o.backView
+          ? ActionButton({
+              variant: "secondary",
+              size: "sm",
+              icon: "back",
+              label: o.backLabel || t("backToShop").replace("← ", ""),
+              attrs: 'data-nav-view="' + esc(o.backView) + '"'
+            })
+          : "";
+        return (
+          '<div class="flex flex-wrap items-center justify-between gap-2.5 mb-4">' +
+            '<div class="flex items-center gap-2.5 min-w-0">' +
+              backBtn +
+              '<div class="min-w-0">' +
+                '<div class="flex items-center gap-2">' +
+                  (o.icon ? '<span class="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 text-[#0F5132] flex items-center justify-center shrink-0">' + svgIcon(o.icon, "w-4 h-4") + "</span>" : "") +
+                  '<h1 class="text-lg font-black text-slate-900 truncate urdu-tight">' + esc(o.title || "") + "</h1>" +
+                "</div>" +
+                (o.subtitle ? '<p class="text-xs text-slate-500 mt-0.5 truncate">' + esc(o.subtitle) + "</p>" : "") +
+              "</div>" +
+            "</div>" +
+            (o.rightHtml ? '<div class="flex items-center gap-2 shrink-0">' + o.rightHtml + "</div>" : "") +
+          "</div>"
+        );
+      }
+
+      function ModalSheet(opts) {
+        var o = opts || {};
+        return (
+          '<div id="' + esc(o.backdropId || "modalBackdrop") + '" class="fixed inset-0 z-50 ilmora-modal-backdrop flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true">' +
+            '<div class="ilmora-card w-full ' + esc(o.maxWidth || "max-w-md") + ' rounded-3xl p-4 sm:p-5 shadow-2xl space-y-3.5 max-h-[90vh] overflow-y-auto">' +
+              '<div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">' +
+                '<div class="min-w-0">' + (o.headerHtml || ('<span class="text-xs font-black text-[#0F5132] uppercase tracking-wide">' + esc(o.title || "") + "</span>")) + "</div>" +
+                '<button id="' + esc(o.closeBtnId || "closeModalBtn") + '" type="button" aria-label="' + esc(o.closeAriaLabel || "Close") + '" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors">' + svgIcon("close", "w-4 h-4") + "</button>" +
+              "</div>" +
+              (o.bodyHtml || "") +
+              (o.footerHtml ? '<div class="pt-2.5 border-t border-slate-100">' + o.footerHtml + "</div>" : "") +
+            "</div>" +
+          "</div>"
+        );
+      }
+
+      function ProductCard(p) {
+        var title = ui.lang === "ur" ? (p.nameUr || p.nameEn) : p.nameEn;
+        var desc = ui.lang === "ur" ? (p.descUr || p.descEn) : p.descEn;
+        var avail = getAvailabilityBadge(p.stock);
+        var inCart = Math.floor(Number(ui.cart[p.id]) || 0);
+        var isFav = isProductFavorited(p.id);
+
+        var btnHtml = "";
+        if (!avail.canOrder) {
+          btnHtml = ActionButton({
+            variant: "disabled",
+            disabled: true,
+            fullWidth: true,
+            label: t("unavailable")
+          });
+        } else if (inCart > 0) {
+          btnHtml =
+            '<div class="flex items-center justify-between bg-emerald-50 border border-[#0F5132] rounded-xl p-1">' +
+              '<button type="button" data-cart-dec="' + esc(p.id) + '" aria-label="Decrease quantity" class="w-8 h-8 rounded-lg bg-[#0F5132] text-white font-black text-sm flex items-center justify-center">−</button>' +
+              '<span class="text-sm font-black text-[#0F5132]">' + inCart + "</span>" +
+              '<button type="button" data-cart-inc="' + esc(p.id) + '" aria-label="Increase quantity" class="w-8 h-8 rounded-lg bg-[#0F5132] text-white font-black text-sm flex items-center justify-center">+</button>' +
+            "</div>";
+        } else {
+          btnHtml = ActionButton({
+            variant: "primary",
+            fullWidth: true,
+            label: "+ " + t("addToCart"),
+            attrs: 'data-cart-inc="' + esc(p.id) + '"'
+          });
+        }
+
+        return (
+          '<article class="ilmora-card ilmora-card-hover overflow-hidden flex flex-col justify-between">' +
+            "<div>" +
+              '<div class="relative h-36 sm:h-40 bg-[#F2F6F3] overflow-hidden border-b border-slate-100">' +
+                '<button type="button" data-prod-detail="' + esc(p.id) + '" class="w-full h-full block">' +
+                  '<img src="' + esc(formatProductImageUrl(p)) + '" alt="' + esc(title) + '" loading="lazy" class="w-full h-full object-contain p-2.5 transition-transform duration-200 hover:scale-105" />' +
+                "</button>" +
+                StatusBadge({
+                  label: avail.label,
+                  customCls: avail.cls,
+                  className: "absolute top-2.5 start-2.5"
+                }) +
+                '<div class="absolute top-2 end-2.5 flex items-center gap-1">' +
+                  '<button type="button" data-quick-view="' + esc(p.id) + '" aria-label="Quick View Product" ' +
+                  'class="w-8 h-8 rounded-full bg-white/95 border border-slate-200 text-slate-700 hover:text-[#0F5132] flex items-center justify-center shadow-xs transition-colors">' + svgIcon("eye", "w-4 h-4") + "</button>" +
+                  '<button type="button" data-fav-toggle="' + esc(p.id) + '" aria-label="' + (isFav ? "Remove from Favorites" : "Save to Favorites") + '" ' +
+                  'class="w-8 h-8 rounded-full bg-white/95 border border-slate-200 text-slate-700 flex items-center justify-center shadow-xs transition-colors">' +
+                    svgIcon(isFav ? "heartFilled" : "heart", "w-4 h-4") +
+                  "</button>" +
+                "</div>" +
+              "</div>" +
+              '<div class="p-3.5">' +
+                '<div class="flex items-center justify-between gap-1.5 mb-1.5">' +
+                  '<span class="text-[11px] font-extrabold text-[#B45309] truncate">' + esc(p.category) + "</span>" +
+                  '<span class="text-[10px] font-extrabold bg-emerald-50 text-[#0F5132] border border-emerald-200 px-2 py-0.5 rounded-full shrink-0">' + t("freeDeliveryTag") + "</span>" +
+                "</div>" +
+                '<button type="button" data-prod-detail="' + esc(p.id) + '" class="text-start w-full">' +
+                  '<h3 class="text-sm font-extrabold text-slate-900 leading-snug line-clamp-2 urdu-tight">' + esc(title) + "</h3>" +
+                "</button>" +
+                '<p class="text-xs text-slate-500 mt-1 line-clamp-2 urdu-tight">' + esc(desc) + "</p>" +
+              "</div>" +
+            "</div>" +
+            '<div class="px-3.5 pb-3.5 pt-1">' +
+              '<div class="text-base font-black text-[#0F5132] mb-2.5">' + formatRs(p.price) + "</div>" +
+              btnHtml +
+            "</div>" +
+          "</article>"
+        );
+      }
+
+      /* Single Centralized Update Controller (Strict Customer Privacy & Zero-Duplication) */
+      var UpdateController = {
+        sanitizeNotes: function (rawNotes) {
+          var txt = String(rawNotes || "");
+          if (!txt) return "";
+          var lines = txt.split(/\r?\n/);
+          var clean = [];
+          for (var i = 0; i < lines.length; i++) {
+            var line = lines[i].trim();
+            if (!line) continue;
+            if (line.indexOf("---") === 0) break;
+            var low = line.toLowerCase();
+            if (low.indexOf("http://") !== -1 || low.indexOf("https://") !== -1 ||
+                low.indexOf("sha-256") !== -1 || low.indexOf("sha256") !== -1 ||
+                low.indexOf("github.com") !== -1 || low.indexOf("api.github") !== -1 ||
+                low.indexOf("com.aistudio.") !== -1 || /^[0-9a-f]{32,64}$/i.test(line)) {
+              continue;
+            }
+            clean.push(line);
+          }
+          return clean.join("\n");
+        },
+        resolveState: function () {
+          var cfg = getNativeConfigSafe();
+          var upd = ui.lastUpdateResult || {};
+          var isChecking = !!(ui.updateCheckLoading || upd.checking);
+          var isDownloading = !!upd.downloading;
+          var needsPerm = !!upd.needsUnknownSourcesPermission;
+          var verifiedReady = !!upd.verifiedApkReady;
+          var hasUpdate = !!(upd.ok && upd.updateAvailable);
+          var failed = upd.ok === false && !isChecking && !isDownloading;
+          var progressPct = Math.max(0, Math.min(100, Number(upd.progressPercent) || 0));
+          var phase = isChecking
+            ? "checking"
+            : (isDownloading
+              ? "downloading"
+              : (needsPerm
+                ? "permission_required"
+                : (verifiedReady
+                  ? "ready_to_install"
+                  : (hasUpdate
+                    ? "update_available"
+                    : (failed ? "error" : "up_to_date")))));
+          return {
+            phase: phase,
+            isChecking: isChecking,
+            isDownloading: isDownloading,
+            needsPerm: needsPerm,
+            verifiedReady: verifiedReady,
+            hasUpdate: hasUpdate,
+            failed: failed,
+            mandatory: !!upd.mandatory,
+            importance: upd.importance || "optional",
+            progressPercent: progressPct,
+            currentVersion: cfg.versionName || upd.currentVersionName || "1.7.0",
+            latestVersion: upd.latestVersionName || cfg.versionName || "1.7.0",
+            sizeLabel: upd.apkSizeBytes ? formatBytesReadable(upd.apkSizeBytes) : "",
+            cleanNotes: UpdateController.sanitizeNotes(upd.releaseNotes || "")
+          };
+        },
+        syncFromNative: function () {
+          if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.getAppUpdateState === "function") {
+            try {
+              var nativeUpd = JSON.parse(window.IlmoraAndroidBridge.getAppUpdateState());
+              if (nativeUpd && typeof nativeUpd === "object") {
+                ui.lastUpdateResult = nativeUpd;
+                ui.updateCheckLoading = !!nativeUpd.checking;
+              }
+            } catch (eUpd) {}
+          }
+        },
+        checkUpdates: function (openUpdatePage) {
+          if (ui.updateCheckLoading) return;
+          if (openUpdatePage) goToCustomerView("app_update");
+          if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.checkForAppUpdate === "function") {
+            ui.updateCheckLoading = true;
+            ui.updateCheckMsg = t("updateCheckingTitle");
+            renderAll();
+            window.IlmoraAndroidBridge.checkForAppUpdate();
+          } else {
+            ui.updateCheckLoading = true;
+            ui.updateCheckMsg = t("updateCheckingTitle");
+            renderAll();
+            setTimeout(function () {
+              ui.updateCheckLoading = false;
+              var cfg = getNativeConfigSafe();
+              ui.lastUpdateResult = {
+                ok: true,
+                checking: false,
+                updateAvailable: false,
+                currentVersionName: cfg.versionName || "1.7.0",
+                latestVersionName: cfg.versionName || "1.7.0"
+              };
+              ui.updateCheckMsg = t("updateNotAvailableTitle") + " — " + t("updateNotAvailableDesc");
+              renderAll();
+            }, 350);
+          }
+        },
+        onNativeResult: function (jsonStr) {
+          try {
+            var res = typeof jsonStr === "string" ? JSON.parse(jsonStr) : jsonStr;
+            ui.updateCheckLoading = !!(res && res.checking);
+            ui.lastUpdateResult = res;
+            if (!res || !res.ok) {
+              ui.updateCheckMsg = t("updateFailedDesc");
+            } else if (res.downloading) {
+              ui.updateCheckMsg = t("updateDownloadingTitle") + " " + (Number(res.progressPercent) || 0) + "%";
+            } else if (res.errorMessage) {
+              ui.updateCheckMsg = t("updateFailedDesc");
+            } else if (res.updateAvailable) {
+              ui.updateBannerDismissedInSession = false;
+              ui.updateCheckMsg = t("updateAvailableTitle");
+            } else {
+              ui.updateCheckMsg = t("updateNotAvailableTitle") + " — " + t("updateNotAvailableDesc");
+            }
+            renderAll();
+          } catch (err) {
+            ui.updateCheckLoading = false;
+            ui.lastUpdateResult = { ok: false, checking: false };
+            ui.updateCheckMsg = t("updateFailedDesc");
+            renderAll();
+          }
+        },
+        startDownloadOrInstall: function () {
+          if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.startAppUpdateDownload === "function") {
+            window.IlmoraAndroidBridge.startAppUpdateDownload();
+          } else if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.openUpdateInstallerDialog === "function") {
+            window.IlmoraAndroidBridge.openUpdateInstallerDialog();
+          } else {
+            showToast(t("updateNotAvailableDesc"));
+          }
+          renderAll();
+        },
+        cancelDownload: function () {
+          if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.cancelAppUpdateDownload === "function") {
+            window.IlmoraAndroidBridge.cancelAppUpdateDownload();
+          }
+        },
+        dismissBanner: function () {
+          ui.updateBannerDismissedInSession = true;
+          if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.remindUpdateLater === "function" && ui.lastUpdateResult) {
+            window.IlmoraAndroidBridge.remindUpdateLater(Number(ui.lastUpdateResult.latestVersionCode) || 0);
+          }
+          renderAll();
+        }
+      };
+
+      /* Reusable UpdateStatusSheet (shared by dedicated App Update view & storefront update banner) */
+      function UpdateStatusSheet(opts) {
+        var o = opts || {};
+        var compact = !!o.compact;
+        var st = UpdateController.resolveState();
+
+        if (compact) {
+          if (!st.hasUpdate && !st.verifiedReady && !st.needsPerm && !st.isDownloading) return "";
+          if (ui.updateBannerDismissedInSession && !st.mandatory) return "";
+          var bTone = st.mandatory ? "danger" : (st.importance === "important" ? "warning" : "info");
+          var bLabel = st.mandatory ? t("updateMandatoryTag") : (st.importance === "important" ? t("updateImportantTag") : t("updateAvailableTitle"));
+          return (
+            '<div id="inAppUpdateBanner" class="ilmora-card mb-4 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-emerald-200 bg-gradient-to-r from-white to-emerald-50/60 no-print">' +
+              '<div class="space-y-1 min-w-0">' +
+                '<div class="flex flex-wrap items-center gap-2">' +
+                  StatusBadge({ tone: bTone, label: bLabel, icon: "download" }) +
+                  '<span class="text-xs font-black text-slate-900">ILMORA v' + esc(st.latestVersion) + (st.sizeLabel ? " • " + esc(st.sizeLabel) : "") + "</span>" +
+                "</div>" +
+                '<p class="text-xs text-slate-600 line-clamp-2">' + esc(st.cleanNotes || t("updateAvailableDesc")) + "</p>" +
+              "</div>" +
+              '<div class="flex items-center gap-2 shrink-0">' +
+                (!st.mandatory
+                  ? ActionButton({ id: "inAppUpdateLaterBtn", variant: "secondary", size: "sm", label: t("updateLaterBtn") })
+                  : "") +
+                ActionButton({ id: "inAppUpdateNowBtn", variant: "accent", size: "sm", icon: "download", label: t("updateBtn") }) +
+              "</div>" +
+            "</div>"
+          );
+        }
+
+        var iconWrapCls = "bg-emerald-50 border-emerald-200 text-[#0F5132]";
+        var heroIcon = "checkCircle";
+        var headline = t("updateNotAvailableTitle") + " — " + t("updateNotAvailableDesc");
+        var subtitle = t("updateVersionLabel") + ": v" + esc(st.currentVersion);
+        var statusTone = "success";
+        var statusLabel = t("updateNotAvailableDesc");
+
+        if (st.phase === "checking") {
+          heroIcon = "refresh";
+          headline = t("updateCheckingTitle");
+          subtitle = t("updateCheckingSub");
+          statusTone = "info";
+          statusLabel = t("updateCheckingTitle");
+        } else if (st.phase === "downloading") {
+          heroIcon = "download";
+          headline = t("updateDownloadingTitle");
+          subtitle = st.progressPercent + "%";
+          statusTone = "info";
+          statusLabel = st.progressPercent + "%";
+        } else if (st.phase === "permission_required") {
+          iconWrapCls = "bg-amber-50 border-amber-200 text-[#B45309]";
+          heroIcon = "alertCircle";
+          headline = t("updatePermTitle");
+          subtitle = t("updatePermDesc");
+          statusTone = "warning";
+          statusLabel = t("updatePermTitle");
+        } else if (st.phase === "ready_to_install") {
+          heroIcon = "checkCircle";
+          headline = t("updateReadyTitle");
+          subtitle = t("updateReadyDesc");
+          statusTone = "success";
+          statusLabel = t("updateReadyTitle");
+        } else if (st.phase === "update_available") {
+          iconWrapCls = "bg-amber-50 border-amber-200 text-[#B45309]";
+          heroIcon = "download";
+          headline = t("updateAvailableTitle") + " — v" + esc(st.latestVersion);
+          subtitle = t("updateAvailableDesc") + (st.sizeLabel ? " (" + esc(st.sizeLabel) + ")" : "");
+          statusTone = st.mandatory ? "danger" : "warning";
+          statusLabel = st.mandatory ? t("updateMandatoryTag") : t("updateLatestTag");
+        } else if (st.phase === "error") {
+          iconWrapCls = "bg-rose-50 border-rose-200 text-rose-700";
+          heroIcon = "alertCircle";
+          headline = t("updateFailedTitle");
+          subtitle = t("updateFailedDesc");
+          statusTone = "danger";
+          statusLabel = t("retryBtn");
+        }
+
+        return (
+          '<div class="ilmora-card rounded-3xl p-5 sm:p-6 space-y-4">' +
+            '<div class="flex items-start justify-between gap-3">' +
+              '<div class="flex items-center gap-3 min-w-0">' +
+                '<div class="w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0 ' + iconWrapCls + (st.phase === "checking" ? " animate-spin" : "") + '">' +
+                  svgIcon(heroIcon, "w-6 h-6") +
+                "</div>" +
+                '<div class="min-w-0">' +
+                  '<div class="mb-1">' + StatusBadge({ tone: statusTone, label: statusLabel }) + "</div>" +
+                  '<h2 class="text-base font-black text-slate-900 leading-snug urdu-tight">' + esc(headline) + "</h2>" +
+                  '<p class="text-xs text-slate-600 mt-0.5 leading-relaxed urdu-tight">' + esc(subtitle) + "</p>" +
+                "</div>" +
+              "</div>" +
+            "</div>" +
+            '<div class="grid grid-cols-2 gap-2.5 text-xs">' +
+              '<div class="rounded-2xl bg-[#F2F6F3] border border-[#E2E8E4] p-3">' +
+                '<div class="text-[11px] font-bold text-slate-500">' + esc(t("updateVersionLabel")) + "</div>" +
+                '<div class="text-sm font-black text-slate-900 mt-0.5">v' + esc(st.currentVersion) + "</div>" +
+              "</div>" +
+              '<div class="rounded-2xl bg-[#F2F6F3] border border-[#E2E8E4] p-3">' +
+                '<div class="text-[11px] font-bold text-slate-500">' + esc(t("updateNewVersionLabel")) + "</div>" +
+                '<div class="text-sm font-black text-[#0F5132] mt-0.5">v' + esc(st.latestVersion) + "</div>" +
+              "</div>" +
+            "</div>" +
+            (st.cleanNotes && (st.hasUpdate || st.verifiedReady || st.needsPerm)
+              ? '<div class="rounded-2xl bg-[#F8FAF8] border border-[#E2E8E4] p-3.5 space-y-1">' +
+                  '<div class="text-xs font-black text-[#0F5132]">' + esc(t("updateWhatsNew")) + "</div>" +
+                  '<div class="text-xs text-slate-700 whitespace-pre-line leading-relaxed">' + esc(st.cleanNotes) + "</div>" +
+                "</div>"
+              : "") +
+            (st.isDownloading
+              ? '<div class="space-y-2 rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5">' +
+                  '<div class="flex items-center justify-between text-xs font-black text-[#0F5132]"><span>' + esc(t("updateDownloadingTitle")) + "</span><span>" + st.progressPercent + "%</span></div>" +
+                  '<div class="w-full h-2.5 rounded-full bg-white border border-emerald-200 overflow-hidden"><div class="h-full bg-[#0F5132] transition-all duration-200" style="width:' + st.progressPercent + '%"></div></div>' +
+                "</div>"
+              : "") +
+            '<div class="flex flex-wrap items-center gap-2 pt-1">' +
+              (st.isDownloading
+                ? ActionButton({ id: "appUpdateCancelBtn", variant: "danger", label: t("updateCancelBtn") })
+                : (st.hasUpdate || st.verifiedReady || st.needsPerm
+                  ? ActionButton({
+                      id: "appUpdateInstallBtn",
+                      variant: "accent",
+                      icon: "download",
+                      label: st.needsPerm ? t("updatePermBtn") : (st.verifiedReady ? t("updateInstallBtn") : t("updateBtn"))
+                    }) +
+                    ActionButton({
+                      id: "appUpdateCheckBtn",
+                      variant: "secondary",
+                      icon: "refresh",
+                      disabled: st.isChecking,
+                      label: st.isChecking ? t("updateCheckingTitle") : t("updateCheckAgainBtn")
+                    })
+                  : ActionButton({
+                      id: "appUpdateCheckBtn",
+                      variant: st.failed ? "primary" : "secondary",
+                      icon: "refresh",
+                      disabled: st.isChecking,
+                      label: st.isChecking ? t("updateCheckingTitle") : (st.failed ? t("retryBtn") : t("updateCheckAgainBtn"))
+                    }) +
+                    ActionButton({
+                      variant: "primary",
+                      label: t("updateCloseOkBtn"),
+                      attrs: 'data-nav-view="shop"'
+                    }))) +
+            "</div>" +
+          "</div>"
+        );
       }
 
       function updateOrderStatusControlled(order, nextStatus, actorRole, extraNote, actorId, codOpts) {
@@ -2890,7 +3566,7 @@
         var effPerf = resolveEffectivePerfTier(ui.perfTier, ui.deviceProfile);
         root.setAttribute("data-perf", effPerf);
         var metaTheme = document.querySelector('meta[name="theme-color"]');
-        if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#0F172A" : "#0B1F47");
+        if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#0B1510" : "#0F5132");
       }
 
       function applyUiTypographyPrefs() {
@@ -3396,20 +4072,20 @@
           if (menuDropdown) {
             if (ui.moreMenuOpen) {
               var menuItems = [
-                { id: "assistant", icon: "🛍️", label: t("menuAssistant"), action: "view" },
-                { id: "shopping_list", icon: "📝", label: t("menuFamilyList"), action: "view" },
-                { id: "app_update", icon: "🔄", label: t("menuAppUpdate"), action: "view" }
+                { id: "assistant", icon: "sparkles", label: t("menuAssistant") },
+                { id: "shopping_list", icon: "list", label: t("menuFamilyList") },
+                { id: "app_update", icon: "refresh", label: t("menuAppUpdate") }
               ];
               menuDropdown.innerHTML =
-                '<div class="bg-[#0B1F47] text-white px-3.5 py-2.5 text-[11px] font-black tracking-wide uppercase border-b border-[#D4AF37]">ILMORA Menu</div>' +
-                '<div class="divide-y">' +
+                '<div class="bg-[#0F5132] text-white px-3.5 py-2.5 text-[11px] font-black tracking-wide uppercase border-b border-[#D97706]">' + esc(t("ilmoraMenuTitle")) + "</div>" +
+                '<div class="divide-y divide-slate-100">' +
                   menuItems.map(function (item) {
-                    var activeCls = (ui.customerView === item.id) ? "bg-blue-50 text-[#0B1F47]" : "text-slate-800";
+                    var activeCls = (ui.customerView === item.id) ? "bg-emerald-50 text-[#0F5132]" : "text-slate-800 hover:bg-slate-50";
                     return (
                       '<button type="button" role="menuitem" data-menu-item="' + item.id + '" ' +
-                      'class="w-full text-start px-3.5 py-3 text-xs font-bold flex items-center gap-2.5 ' + activeCls + '">' +
-                        '<span class="text-sm shrink-0">' + item.icon + '</span>' +
-                        '<span class="flex-1 truncate">' + esc(item.label) + '</span>' +
+                      'class="w-full text-start px-3.5 py-3 text-xs font-bold flex items-center gap-2.5 transition-colors ' + activeCls + '">' +
+                        '<span class="text-[#0F5132] shrink-0">' + svgIcon(item.icon, "w-4 h-4") + "</span>" +
+                        '<span class="flex-1 truncate">' + esc(item.label) + "</span>" +
                       "</button>"
                     );
                   }).join("") +
@@ -3431,8 +4107,8 @@
             var btn = document.getElementById(navMap[key]);
             if (!btn) return;
             var active = ui.customerView === key;
-            btn.className = "relative flex flex-col items-center justify-center text-xs " +
-              (active ? "font-extrabold text-[#0B1F47]" : "font-bold text-slate-600");
+            btn.className = "relative flex flex-col items-center justify-center text-xs transition-colors " +
+              (active ? "font-black text-[#0F5132]" : "font-bold text-slate-600");
           });
         }
       }
@@ -3441,68 +4117,7 @@
          6. CUSTOMER VIEWS: SHOP, FAVORITES, REVIEWS, CART, ORDERS, ACCOUNT
          ======================================================================= */
       function renderProductCardHtml(p) {
-        var title = ui.lang === "ur" ? (p.nameUr || p.nameEn) : p.nameEn;
-        var desc = ui.lang === "ur" ? (p.descUr || p.descEn) : p.descEn;
-        var avail = getAvailabilityBadge(p.stock);
-        var inCart = Math.floor(Number(ui.cart[p.id]) || 0);
-        var isFav = isProductFavorited(p.id);
-
-        var btnHtml = "";
-        if (!avail.canOrder) {
-          btnHtml =
-            '<button type="button" disabled class="w-full py-2.5 rounded-xl bg-slate-200 text-slate-500 text-xs font-extrabold cursor-not-allowed">' +
-            t("unavailable") +
-            "</button>";
-        } else if (inCart > 0) {
-          btnHtml =
-            '<div class="flex items-center justify-between bg-teal-50 border border-[#0B1F47] rounded-xl p-1">' +
-            '<button type="button" data-cart-dec="' + p.id + '" class="w-8 h-8 rounded-lg bg-[#0B1F47] text-white font-black text-sm">−</button>' +
-            '<span class="text-sm font-black text-[#0B1F47]">' + inCart + "</span>" +
-            '<button type="button" data-cart-inc="' + p.id + '" class="w-8 h-8 rounded-lg bg-[#0B1F47] text-white font-black text-sm">+</button>' +
-            "</div>";
-        } else {
-          btnHtml =
-            '<button type="button" data-cart-inc="' + p.id + '" class="w-full py-2.5 rounded-xl bg-[#0B1F47] text-white text-xs font-extrabold shadow-xs">' +
-            "+ " + t("addToCart") +
-            "</button>";
-        }
-
-        return (
-          '<article class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col justify-between">' +
-            "<div>" +
-              '<div class="relative h-36 sm:h-40 bg-slate-50 overflow-hidden">' +
-                '<button type="button" data-prod-detail="' + p.id + '" class="w-full h-full block">' +
-                  '<img src="' + esc(formatProductImageUrl(p)) + '" alt="' + esc(title) + '" loading="lazy" class="w-full h-full object-contain p-2" />' +
-                "</button>" +
-                '<span class="absolute top-2.5 start-2.5 text-[10px] font-extrabold px-2.5 py-1 rounded-full border ' + avail.cls + '">' +
-                  avail.label +
-                "</span>" +
-                '<div class="absolute top-2 end-2.5 flex items-center gap-1">' +
-                  '<button type="button" data-quick-view="' + p.id + '" aria-label="Quick View Product" ' +
-                  'class="w-8 h-8 rounded-full bg-white/90 border border-slate-200 flex items-center justify-center text-xs shadow-xs">👁️</button>' +
-                  '<button type="button" data-fav-toggle="' + p.id + '" aria-label="' + (isFav ? "Remove from Favorites" : "Save to Favorites") + '" ' +
-                  'class="w-8 h-8 rounded-full bg-white/90 border border-slate-200 flex items-center justify-center text-sm shadow-xs">' +
-                    (isFav ? "❤️" : "🤍") +
-                  "</button>" +
-                "</div>" +
-              "</div>" +
-              '<div class="p-3.5">' +
-                '<div class="flex items-center justify-between gap-1 mb-1">' +
-                  '<span class="text-[11px] font-bold text-[#D97706]">' + esc(p.category) + "</span>" +
-                  '<span class="text-[10px] font-extrabold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">' + t("freeDeliveryTag") + "</span>" +
-                "</div>" +
-                '<button type="button" data-prod-detail="' + p.id + '" class="text-start w-full">' +
-                  '<h3 class="text-sm font-extrabold text-slate-900 leading-snug urdu-tight">' + esc(title) + "</h3>" +
-                "</button>" +
-                '<p class="text-xs text-slate-500 mt-1 line-clamp-2 urdu-tight">' + esc(desc) + "</p>" +
-              "</div>" +
-            "</div>" +
-            '<div class="px-3.5 pb-3.5 pt-1">' +
-              '<div class="text-base font-black text-[#0B1F47] mb-2.5">' + formatRs(p.price) + "</div>" +
-              btnHtml +
-            "</div>" +
-          "</article>"
-        );
+        return ProductCard(p);
       }
 
       function renderQuickViewModalHtml() {
@@ -3513,35 +4128,39 @@
         var desc = ui.lang === "ur" ? (p.descUr || p.descEn) : p.descEn;
         var avail = getAvailabilityBadge(p.stock);
         var inCart = Math.floor(Number(ui.cart[p.id]) || 0);
-        return (
-          '<div id="quickViewBackdrop" class="fixed inset-0 z-50 ilmora-modal-backdrop flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true">' +
-            '<div class="bg-white w-full max-w-md rounded-3xl p-4 sm:p-5 shadow-2xl border border-slate-200 space-y-3 max-h-[90vh] overflow-y-auto">' +
-              '<div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">' +
-                '<span class="text-[11px] font-black text-[#D97706] uppercase">' + esc(p.category) + "</span>" +
-                '<button id="closeQuickViewBtn" type="button" aria-label="Close Quick View" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold">✕</button>' +
-              "</div>" +
-              '<div class="h-48 rounded-2xl bg-slate-50 border border-slate-100 overflow-hidden flex items-center justify-center p-3">' +
-                '<img src="' + esc(formatProductImageUrl(p)) + '" alt="' + esc(title) + '" class="w-full h-full object-contain" />' +
-              "</div>" +
-              '<div class="flex items-center justify-between gap-2">' +
-                '<span class="text-xs font-extrabold px-2.5 py-1 rounded-full border ' + avail.cls + '">' + esc(avail.label) + "</span>" +
-                '<span class="text-lg font-black text-[#0B1F47]">' + formatRs(p.price) + "</span>" +
-              "</div>" +
-              '<h2 class="text-base font-black text-slate-900 urdu-tight">' + esc(title) + "</h2>" +
-              '<p class="text-xs text-slate-600 urdu-tight">' + esc(desc) + "</p>" +
-              '<div class="flex items-center gap-2 pt-2 border-t border-slate-100">' +
-                '<button type="button" data-prod-detail="' + esc(p.id) + '" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-extrabold">Full Details</button>' +
-                '<div class="flex-1">' +
-                  (!avail.canOrder
-                    ? '<button type="button" disabled class="w-full py-2.5 rounded-xl bg-slate-200 text-slate-500 text-xs font-black">' + t("unavailable") + "</button>"
-                    : (inCart > 0
-                      ? '<div class="flex items-center justify-between bg-teal-50 border border-[#0B1F47] rounded-xl p-1"><button type="button" data-cart-dec="' + esc(p.id) + '" class="w-8 h-8 rounded-lg bg-[#0B1F47] text-white font-black">−</button><span class="text-xs font-black text-[#0B1F47]">' + inCart + ' in cart</span><button type="button" data-cart-inc="' + esc(p.id) + '" class="w-8 h-8 rounded-lg bg-[#0B1F47] text-white font-black">+</button></div>'
-                      : '<button type="button" data-cart-inc="' + esc(p.id) + '" class="w-full py-2.5 rounded-xl bg-[#0B1F47] text-white text-xs font-black">+ ' + t("addToCart") + "</button>")) +
-                "</div>" +
-              "</div>" +
+        var bodyHtml =
+          '<div class="h-48 rounded-2xl bg-[#F2F6F3] border border-[#E2E8E4] overflow-hidden flex items-center justify-center p-3">' +
+            '<img src="' + esc(formatProductImageUrl(p)) + '" alt="' + esc(title) + '" class="w-full h-full object-contain" />' +
+          "</div>" +
+          '<div class="flex items-center justify-between gap-2">' +
+            StatusBadge({ label: avail.label, customCls: avail.cls }) +
+            '<span class="text-lg font-black text-[#0F5132]">' + formatRs(p.price) + "</span>" +
+          "</div>" +
+          '<h2 class="text-base font-black text-slate-900 urdu-tight">' + esc(title) + "</h2>" +
+          '<p class="text-xs text-slate-600 leading-relaxed urdu-tight">' + esc(desc) + "</p>";
+        var footerHtml =
+          '<div class="flex items-center gap-2">' +
+            ActionButton({
+              variant: "secondary",
+              label: t("fullDetailsBtn"),
+              attrs: 'data-prod-detail="' + esc(p.id) + '"'
+            }) +
+            '<div class="flex-1">' +
+              (!avail.canOrder
+                ? ActionButton({ variant: "disabled", disabled: true, fullWidth: true, label: t("unavailable") })
+                : (inCart > 0
+                  ? '<div class="flex items-center justify-between bg-emerald-50 border border-[#0F5132] rounded-xl p-1"><button type="button" data-cart-dec="' + esc(p.id) + '" class="w-8 h-8 rounded-lg bg-[#0F5132] text-white font-black">−</button><span class="text-xs font-black text-[#0F5132]">' + inCart + ' in cart</span><button type="button" data-cart-inc="' + esc(p.id) + '" class="w-8 h-8 rounded-lg bg-[#0F5132] text-white font-black">+</button></div>'
+                  : ActionButton({ variant: "primary", fullWidth: true, label: "+ " + t("addToCart"), attrs: 'data-cart-inc="' + esc(p.id) + '"' }))) +
             "</div>" +
-          "</div>"
-        );
+          "</div>";
+        return ModalSheet({
+          backdropId: "quickViewBackdrop",
+          closeBtnId: "closeQuickViewBtn",
+          closeAriaLabel: "Close Quick View",
+          headerHtml: '<span class="text-[11px] font-black text-[#B45309] uppercase tracking-wide">' + esc(p.category) + "</span>",
+          bodyHtml: bodyHtml,
+          footerHtml: footerHtml
+        });
       }
 
       function renderCustomerStorefront() {
@@ -3565,8 +4184,8 @@
           var act = ui.category === c;
           return (
             '<button type="button" data-cust-cat="' + esc(c) + '" ' +
-            'class="px-3.5 py-2 rounded-full text-xs font-extrabold whitespace-nowrap border ' +
-            (act ? "bg-[#0B1F47] text-white border-[#0B1F47] shadow-xs" : "bg-white text-slate-700 border-slate-200") + '">' +
+            'class="px-3.5 py-2 rounded-full text-xs font-extrabold whitespace-nowrap border transition-colors ' +
+            (act ? "bg-[#0F5132] text-white border-[#0F5132] shadow-xs" : "bg-white text-slate-700 border-[#E2E8E4] hover:border-[#0F5132]") + '">' +
             (c === "All" ? t("allCats") : esc(c)) +
             "</button>"
           );
@@ -3574,20 +4193,20 @@
 
         var emptySvg =
           '<svg width="72" height="72" viewBox="0 0 72 72" fill="none" class="mx-auto mb-2" aria-hidden="true">' +
-            '<circle cx="36" cy="36" r="32" fill="#EFF6FF" stroke="#D4AF37" stroke-width="2"/>' +
-            '<path d="M24 28H48L45.5 46H26.5L24 28Z" stroke="#0B1F47" stroke-width="2.5" stroke-linejoin="round"/>' +
+            '<circle cx="36" cy="36" r="32" fill="#ECFDF5" stroke="#D97706" stroke-width="2"/>' +
+            '<path d="M24 28H48L45.5 46H26.5L24 28Z" stroke="#0F5132" stroke-width="2.5" stroke-linejoin="round"/>' +
             '<path d="M30 28V24C30 20.7 32.7 18 36 18C39.3 18 42 20.7 42 24V28" stroke="#D97706" stroke-width="2.5" stroke-linecap="round"/>' +
           "</svg>";
 
         var gridHtml = filtered.length === 0
-          ? '<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center">' + emptySvg + '<p class="text-sm font-bold text-slate-700">No matching products found in Makli catalog.</p></div>'
-          : pagedProducts.map(renderProductCardHtml).join("");
+          ? '<div class="col-span-full ilmora-card p-8 text-center">' + emptySvg + '<p class="text-sm font-bold text-slate-700">No matching products found in Makli catalog.</p></div>'
+          : pagedProducts.map(ProductCard).join("");
 
         var paginationHtml = totalPages > 1
           ? '<div class="flex items-center justify-center gap-2 mt-4">' +
-              '<button type="button" data-cat-page="' + Math.max(1, curPage - 1) + '" ' + (curPage <= 1 ? "disabled " : "") + 'class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-black ' + (curPage <= 1 ? "opacity-40" : "text-[#0B1F47]") + '">← Prev</button>' +
+              '<button type="button" data-cat-page="' + Math.max(1, curPage - 1) + '" ' + (curPage <= 1 ? "disabled " : "") + 'class="px-3 py-1.5 rounded-xl bg-white border border-[#E2E8E4] text-xs font-black ' + (curPage <= 1 ? "opacity-40" : "text-[#0F5132]") + '">← Prev</button>' +
               '<span class="text-xs font-extrabold text-slate-600 px-2">Page ' + curPage + " of " + totalPages + "</span>" +
-              '<button type="button" data-cat-page="' + Math.min(totalPages, curPage + 1) + '" ' + (curPage >= totalPages ? "disabled " : "") + 'class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-black ' + (curPage >= totalPages ? "opacity-40" : "text-[#0B1F47]") + '">Next →</button>' +
+              '<button type="button" data-cat-page="' + Math.min(totalPages, curPage + 1) + '" ' + (curPage >= totalPages ? "disabled " : "") + 'class="px-3 py-1.5 rounded-xl bg-white border border-[#E2E8E4] text-xs font-black ' + (curPage >= totalPages ? "opacity-40" : "text-[#0F5132]") + '">Next →</button>' +
             "</div>"
           : "";
 
@@ -3596,25 +4215,40 @@
         }).length;
 
         var greetingBanner =
-          '<div class="bg-white border border-slate-200 rounded-2xl px-4 py-2.5 mb-3 flex flex-wrap items-center justify-between gap-2 shadow-2xs">' +
-            '<div class="text-xs font-bold text-slate-700">Welcome, <span class="text-[#0B1F47] font-black">' + esc(custProf.name) + '</span> <span class="ms-1 px-2 py-0.5 rounded-full bg-blue-50 text-[#0B1F47] font-black text-[11px]">' + esc(custProf.id) + "</span></div>" +
+          '<div class="ilmora-card px-4 py-2.5 mb-3 flex flex-wrap items-center justify-between gap-2">' +
+            '<div class="text-xs font-bold text-slate-700 flex items-center gap-1.5 flex-wrap">' +
+              '<span>Welcome,</span><span class="text-[#0F5132] font-black">' + esc(custProf.name) + "</span>" +
+              StatusBadge({ tone: "info", label: custProf.id }) +
+            "</div>" +
             '<div class="flex flex-wrap items-center gap-1.5">' +
-              '<button type="button" data-nav-view="reviews" class="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 text-xs font-extrabold">⭐ ' + t("reviews") + " (" + approvedPositiveCount + ")</button>" +
-              '<button type="button" data-nav-view="account" class="px-3 py-1.5 rounded-xl bg-[#0B1F47] text-white text-xs font-black">👤 Profile</button>' +
+              ActionButton({
+                variant: "secondary",
+                size: "sm",
+                icon: "star",
+                label: t("reviews") + " (" + approvedPositiveCount + ")",
+                attrs: 'data-nav-view="reviews"'
+              }) +
+              ActionButton({
+                variant: "primary",
+                size: "sm",
+                icon: "user",
+                label: t("account"),
+                attrs: 'data-nav-view="account"'
+              }) +
             "</div>" +
           "</div>";
 
         var hb = store.homeBanner || {};
         var isUr = ui.lang === "ur";
         var bannerHtml = hb.enabled !== false
-          ? '<section class="ilmora-hero rounded-3xl text-white p-5 sm:p-6 mb-4 shadow-md">' +
-              '<span class="inline-block text-[11px] font-extrabold bg-amber-500 text-slate-950 px-3 py-1 rounded-full mb-2">' +
+          ? '<section class="ilmora-hero rounded-3xl text-white p-5 sm:p-6 mb-4 shadow-md border border-[#083B24]">' +
+              '<span class="inline-block text-[11px] font-black bg-amber-100 text-slate-950 px-3 py-1 rounded-full mb-2.5">' +
                 esc((isUr ? hb.badgeUr : hb.badgeEn) || t("heroBadge")) +
               "</span>" +
-              '<h1 class="text-lg sm:text-2xl font-black leading-snug urdu-tight">' + esc((isUr ? hb.titleUr : hb.titleEn) || t("heroTitle")) + "</h1>" +
-              '<p class="text-xs sm:text-sm text-teal-100 mt-1.5 max-w-2xl urdu-tight">' + esc((isUr ? hb.subtitleUr : hb.subtitleEn) || t("heroDesc")) + "</p>" +
+              '<h1 class="text-lg sm:text-2xl font-black leading-snug urdu-tight text-white">' + esc((isUr ? hb.titleUr : hb.titleEn) || t("heroTitle")) + "</h1>" +
+              '<p class="text-xs sm:text-sm text-emerald-100 mt-1.5 max-w-2xl urdu-tight">' + esc((isUr ? hb.subtitleUr : hb.subtitleEn) || t("heroDesc")) + "</p>" +
               (hb.ctaCategory && hb.ctaCategory !== "All"
-                ? '<button type="button" data-cust-cat="' + esc(hb.ctaCategory) + '" class="mt-3 px-4 py-1.5 rounded-full bg-amber-500 text-slate-950 text-xs font-black shadow-xs">Explore ' + esc(hb.ctaCategory) + " →</button>"
+                ? '<button type="button" data-cust-cat="' + esc(hb.ctaCategory) + '" class="mt-3 px-4 py-2 rounded-full bg-amber-100 text-slate-950 text-xs font-black shadow-xs">Explore ' + esc(hb.ctaCategory) + " →</button>"
                 : "") +
             "</section>"
           : "";
@@ -3622,13 +4256,13 @@
         var cartCnt = getCartCount();
         var miniCartHtml = (!ui.floatingCartHidden && cartCnt > 0)
           ? '<div class="fixed inset-x-0 ilmora-mini-cart z-30 px-3 pointer-events-none no-print">' +
-              '<div class="max-w-lg mx-auto bg-[#0B1F47] text-white border border-[#D4AF37] rounded-2xl px-3.5 py-2.5 shadow-xl flex items-center justify-between gap-2 pointer-events-auto">' +
-                '<div class="text-xs font-extrabold">' +
-                  '<span class="text-amber-400">🛒 ' + cartCnt + ' item(s)</span> • <span>' + formatRs(getCartSubtotal()) + "</span>" +
+              '<div class="max-w-lg mx-auto bg-[#0F5132] text-white border border-[#D97706] rounded-2xl px-3.5 py-2.5 shadow-xl flex items-center justify-between gap-2 pointer-events-auto">' +
+                '<div class="text-xs font-extrabold flex items-center gap-1.5">' +
+                  '<span class="text-amber-200 flex items-center gap-1">' + svgIcon("cart", "w-4 h-4") + " " + cartCnt + ' item(s)</span> • <span>' + formatRs(getCartSubtotal()) + "</span>" +
                 "</div>" +
                 '<div class="flex items-center gap-1.5">' +
-                  '<button type="button" data-nav-view="cart" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-black">View Cart →</button>' +
-                  '<button id="hideFloatingCartBtn" type="button" aria-label="Hide Cart Bar" class="w-7 h-7 rounded-lg bg-white/15 text-white text-xs font-bold">✕</button>' +
+                  '<button type="button" data-nav-view="cart" class="px-3 py-1.5 rounded-xl bg-amber-100 text-slate-950 text-xs font-black">View Cart →</button>' +
+                  '<button id="hideFloatingCartBtn" type="button" aria-label="Hide Cart Bar" class="w-7 h-7 rounded-lg bg-white/15 text-white flex items-center justify-center">' + svgIcon("close", "w-3.5 h-3.5") + "</button>" +
                 "</div>" +
               "</div>" +
             "</div>"
@@ -3659,29 +4293,30 @@
 
         return (
           '<div class="max-w-2xl mx-auto space-y-4">' +
-            '<button type="button" data-nav-view="shop" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-[#0B1F47] shadow-2xs">' + t("backToShop") + "</button>" +
-            '<div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs">' +
-              '<div class="relative h-64 bg-slate-50">' +
+            SectionHeader({ backView: "shop", title: title, subtitle: p.category }) +
+            '<div class="ilmora-card rounded-3xl overflow-hidden">' +
+              '<div class="relative h-64 bg-[#F2F6F3] border-b border-slate-100">' +
                 '<img src="' + esc(formatProductImageUrl(p)) + '" alt="' + esc(title) + '" class="w-full h-full object-contain p-3" />' +
-                '<button type="button" data-fav-toggle="' + p.id + '" class="absolute top-4 right-4 px-3 py-2 rounded-full bg-white/90 border border-slate-200 text-xs font-black shadow">' +
-                  (isFav ? "❤️ Saved" : "🤍 Save Favorite") +
+                '<button type="button" data-fav-toggle="' + esc(p.id) + '" class="absolute top-4 end-4 px-3 py-2 rounded-full bg-white/95 border border-slate-200 text-xs font-black shadow-xs flex items-center gap-1.5">' +
+                  svgIcon(isFav ? "heartFilled" : "heart", "w-4 h-4") +
+                  "<span>" + (isFav ? "Saved" : "Save") + "</span>" +
                 "</button>" +
               "</div>" +
               '<div class="p-5 space-y-3">' +
                 '<div class="flex flex-wrap items-center justify-between gap-2">' +
-                  '<span class="text-xs font-extrabold text-[#D97706]">' + esc(p.category) + "</span>" +
-                  '<span class="text-xs font-extrabold px-2.5 py-1 rounded-full border ' + avail.cls + '">' + esc(avail.label) + "</span>" +
+                  '<span class="text-xs font-extrabold text-[#B45309]">' + esc(p.category) + "</span>" +
+                  StatusBadge({ label: avail.label, customCls: avail.cls }) +
                 "</div>" +
-                '<h1 class="text-lg font-black text-slate-900 urdu-tight">' + esc(title) + "</h1>" +
-                '<p class="text-sm text-slate-600 urdu-tight">' + esc(desc) + "</p>" +
-                '<div class="flex items-center justify-between pt-2 border-t border-slate-100">' +
-                  '<div><div class="text-xs text-slate-500 font-bold">Makli Free COD Price</div><div class="text-2xl font-black text-[#0B1F47]">' + formatRs(p.price) + "</div></div>" +
+                '<h2 class="text-lg font-black text-slate-900 urdu-tight">' + esc(title) + "</h2>" +
+                '<p class="text-sm text-slate-600 leading-relaxed urdu-tight">' + esc(desc) + "</p>" +
+                '<div class="flex items-center justify-between pt-3 border-t border-slate-100">' +
+                  '<div><div class="text-xs text-slate-500 font-bold">Makli Free COD Price</div><div class="text-2xl font-black text-[#0F5132]">' + formatRs(p.price) + "</div></div>" +
                   '<div class="w-44">' +
                     (!avail.canOrder
-                      ? '<button type="button" disabled class="w-full py-3 rounded-xl bg-slate-200 text-slate-500 text-xs font-black">' + t("unavailable") + "</button>"
+                      ? ActionButton({ variant: "disabled", disabled: true, fullWidth: true, label: t("unavailable") })
                       : (inCart > 0
-                        ? '<div class="flex items-center justify-between bg-teal-50 border border-[#0B1F47] rounded-xl p-1"><button type="button" data-cart-dec="' + p.id + '" class="w-9 h-9 rounded-lg bg-[#0B1F47] text-white font-black">−</button><span class="text-sm font-black text-[#0B1F47]">' + inCart + '</span><button type="button" data-cart-inc="' + p.id + '" class="w-9 h-9 rounded-lg bg-[#0B1F47] text-white font-black">+</button></div>'
-                        : '<button type="button" data-cart-inc="' + p.id + '" class="w-full py-3 rounded-xl bg-[#0B1F47] text-white text-xs font-black shadow">+ ' + t("addToCart") + "</button>")) +
+                        ? '<div class="flex items-center justify-between bg-emerald-50 border border-[#0F5132] rounded-xl p-1"><button type="button" data-cart-dec="' + esc(p.id) + '" class="w-9 h-9 rounded-lg bg-[#0F5132] text-white font-black">−</button><span class="text-sm font-black text-[#0F5132]">' + inCart + '</span><button type="button" data-cart-inc="' + esc(p.id) + '" class="w-9 h-9 rounded-lg bg-[#0F5132] text-white font-black">+</button></div>'
+                        : ActionButton({ variant: "primary", fullWidth: true, label: "+ " + t("addToCart"), attrs: 'data-cart-inc="' + esc(p.id) + '"' }))) +
                   "</div>" +
                 "</div>" +
               "</div>" +
@@ -3693,13 +4328,11 @@
       /* Dedicated My Favorites Page (Customer-scoped, Local Profile) */
       function renderFavoritesPage() {
         ensureActiveCustomerProfile();
-        var headerBar =
-          '<div class="flex flex-wrap items-center justify-between gap-2 mb-4">' +
-            '<div class="flex items-center gap-2">' +
-              '<button type="button" data-nav-view="shop" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-[#0B1F47] shadow-2xs">' + t("backToShop") + "</button>" +
-              '<h1 class="text-lg font-black text-slate-900">❤️ ' + t("favoritesTitle") + "</h1>" +
-            "</div>" +
-          "</div>";
+        var headerBar = SectionHeader({
+          backView: "shop",
+          icon: "heart",
+          title: t("favoritesTitle")
+        });
 
         var favIds = getCustomerFavoritesList();
         var favProducts = favIds.map(findProduct).filter(function (p) { return !!p; });
@@ -3707,10 +4340,10 @@
         if (favProducts.length === 0) {
           return (
             headerBar +
-            '<div class="bg-white rounded-3xl border border-slate-200 p-8 text-center max-w-xl mx-auto shadow-xs space-y-3">' +
-              '<div class="text-4xl">🤍</div>' +
+            '<div class="ilmora-card rounded-3xl p-8 text-center max-w-xl mx-auto space-y-3">' +
+              '<div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-50 border border-emerald-200 text-[#0F5132] flex items-center justify-center">' + svgIcon("heart", "w-7 h-7") + "</div>" +
               '<p class="text-sm font-bold text-slate-700">' + t("favoritesEmpty") + "</p>" +
-              '<button type="button" data-nav-view="shop" class="px-5 py-2.5 rounded-xl bg-[#0B1F47] text-white text-xs font-black shadow">' + t("browseProducts") + "</button>" +
+              ActionButton({ variant: "primary", label: t("browseProducts"), attrs: 'data-nav-view="shop"' }) +
             "</div>"
           );
         }
@@ -3718,7 +4351,7 @@
         return (
           headerBar +
           '<section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">' +
-            favProducts.map(renderProductCardHtml).join("") +
+            favProducts.map(ProductCard).join("") +
           "</section>"
         );
       }
@@ -3726,14 +4359,17 @@
       /* Dedicated Public Customer Reviews Page (STRICT PRIVACY: Customer ID, Rating & Feedback ONLY) */
       function renderPublicReviewsPage() {
         ensureActiveCustomerProfile();
-        var headerBar =
-          '<div class="flex flex-wrap items-center justify-between gap-2 mb-4">' +
-            '<div class="flex items-center gap-2">' +
-              '<button type="button" data-nav-view="shop" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-[#0B1F47] shadow-2xs">' + t("backToShop") + "</button>" +
-              '<h1 class="text-lg font-black text-slate-900">⭐ ' + t("reviewsTitle") + "</h1>" +
-            "</div>" +
-            '<button type="button" data-nav-view="account" class="px-3.5 py-2 rounded-xl bg-[#D97706] text-white text-xs font-black">Write Feedback</button>' +
-          "</div>";
+        var headerBar = SectionHeader({
+          backView: "shop",
+          icon: "star",
+          title: t("reviewsTitle"),
+          rightHtml: ActionButton({
+            variant: "accent",
+            size: "sm",
+            label: "Write Feedback",
+            attrs: 'data-nav-view="account"'
+          })
+        });
 
         var publicReviews = store.feedback.filter(function (fb) {
           return fb.status === "Approved" && Number(fb.rating) >= 4;
@@ -3742,8 +4378,8 @@
         if (publicReviews.length === 0) {
           return (
             headerBar +
-            '<div class="bg-white rounded-3xl border border-slate-200 p-8 text-center max-w-xl mx-auto shadow-xs space-y-2">' +
-              '<div class="text-4xl">⭐</div>' +
+            '<div class="ilmora-card rounded-3xl p-8 text-center max-w-xl mx-auto space-y-2">' +
+              '<div class="w-14 h-14 mx-auto rounded-2xl bg-amber-50 border border-amber-200 text-[#B45309] flex items-center justify-center">' + svgIcon("star", "w-7 h-7") + "</div>" +
               '<p class="text-sm font-bold text-slate-700">' + t("reviewsEmpty") + "</p>" +
               '<p class="text-xs text-slate-500">Only Admin-approved positive customer feedback is displayed here.</p>' +
             "</div>"
@@ -3757,10 +4393,10 @@
               var stars = "";
               for (var s = 1; s <= 5; s++) stars += s <= Number(fb.rating) ? "★" : "☆";
               return (
-                '<div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-2">' +
+                '<div class="ilmora-card p-4 space-y-2">' +
                   '<div class="flex items-center justify-between border-b border-slate-100 pb-2">' +
-                    '<span class="px-2.5 py-1 rounded-full bg-blue-50 text-[#1746A2] text-xs font-black">' + esc(fb.customerId) + "</span>" +
-                    '<span class="text-sm font-black text-amber-500">' + stars + ' <span class="text-xs text-slate-700">(' + Number(fb.rating) + "/5)</span></span>" +
+                    StatusBadge({ tone: "info", label: fb.customerId }) +
+                    '<span class="text-sm font-black text-[#B45309]">' + stars + ' <span class="text-xs text-slate-700">(' + Number(fb.rating) + "/5)</span></span>" +
                   "</div>" +
                   '<p class="text-xs sm:text-sm text-slate-700 leading-snug">' + esc(fb.text) + "</p>" +
                 "</div>"
@@ -3777,16 +4413,14 @@
           return p && p.stock > 0 && Math.floor(Number(ui.cart[pid]) || 0) > 0;
         });
 
-        var headerBar =
-          '<div class="flex flex-wrap items-center justify-between gap-2 mb-4">' +
-            '<div class="flex items-center gap-2">' +
-              '<button type="button" data-nav-view="shop" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-[#1746A2] shadow-2xs">' + t("backToShop") + "</button>" +
-              '<h1 class="text-lg font-black text-slate-900">' + t("cartTitle") + "</h1>" +
-            "</div>" +
-            (pids.length > 0
-              ? '<button id="clearCartAllBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-xs font-extrabold">' + t("clearCart") + "</button>"
-              : "") +
-          "</div>";
+        var headerBar = SectionHeader({
+          backView: "shop",
+          icon: "cart",
+          title: t("cartTitle"),
+          rightHtml: pids.length > 0
+            ? ActionButton({ id: "clearCartAllBtn", variant: "danger", size: "sm", label: t("clearCart") })
+            : ""
+        });
 
         if (pids.length === 0) {
           return (
@@ -4048,14 +4682,12 @@
       /* Dedicated Solid My Orders Page */
       function renderOrdersPage() {
         var custRec = ensureActiveCustomerProfile();
-        var headerBar =
-          '<div class="flex flex-wrap items-center justify-between gap-2 mb-4">' +
-            '<div class="flex items-center gap-2">' +
-              '<button type="button" data-nav-view="shop" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-[#0B1F47] shadow-2xs">' + t("backToShop") + "</button>" +
-              '<h1 class="text-lg font-black text-slate-900">' + t("ordersTitle") + "</h1>" +
-            "</div>" +
-            '<button id="retryOrdersBtn" type="button" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-slate-700">↻ Refresh</button>' +
-          "</div>";
+        var headerBar = SectionHeader({
+          backView: "shop",
+          icon: "truck",
+          title: t("ordersTitle"),
+          rightHtml: ActionButton({ id: "retryOrdersBtn", variant: "secondary", size: "sm", icon: "refresh", label: "Refresh" })
+        });
 
         if (ui.ordersLoading) {
           return (
@@ -4211,11 +4843,11 @@
       /* Dedicated Local Customer Profile, Household Switcher, Display/Perf Settings, Multi-Address & Feedback Page (Zero Customer Auth) */
       function renderAccountPage() {
         var rec = ensureActiveCustomerProfile();
-        var headerBar =
-          '<div class="flex items-center gap-2 mb-4">' +
-            '<button type="button" data-nav-view="shop" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-[#0B1F47] shadow-2xs">' + t("backToShop") + "</button>" +
-            '<h1 class="text-lg font-black text-slate-900">' + t("profileTitle") + "</h1>" +
-          "</div>";
+        var headerBar = SectionHeader({
+          backView: "shop",
+          icon: "user",
+          title: t("profileTitle")
+        });
 
         var myOrders = getLoggedInCustomerOrders();
         var addrs = getCustomerAddresses(rec);
@@ -4449,13 +5081,11 @@
       }
 
       function renderAssistantPage() {
-        var headerBar =
-          '<div class="flex flex-wrap items-center justify-between gap-2 mb-4">' +
-            '<div class="flex items-center gap-2">' +
-              '<button type="button" data-nav-view="shop" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-[#1746A2] shadow-2xs">' + t("backToShop") + "</button>" +
-              '<h1 class="text-lg font-black text-slate-900">🛍️ ' + t("menuAssistant") + "</h1>" +
-            "</div>" +
-          "</div>";
+        var headerBar = SectionHeader({
+          backView: "shop",
+          icon: "sparkles",
+          title: t("menuAssistant")
+        });
 
         var aiPromptExamples = [
           { label: "Tea & Breakfast Items", prompt: "Suggest tea, milk, bread or breakfast essentials currently in stock." },
@@ -4583,13 +5213,11 @@
       /* 6C. FAMILY SHOPPING LIST (CUSTOMER-ISOLATED, LOCAL PROFILE & SYNC) */
       function renderShoppingListPage() {
         var rec = ensureActiveCustomerProfile();
-        var headerBar =
-          '<div class="flex flex-wrap items-center justify-between gap-2 mb-4">' +
-            '<div class="flex items-center gap-2">' +
-              '<button type="button" data-nav-view="shop" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-[#0B1F47] shadow-2xs">' + t("backToShop") + "</button>" +
-              '<h1 class="text-lg font-black text-slate-900">📝 ' + t("menuFamilyList") + "</h1>" +
-            "</div>" +
-          "</div>";
+        var headerBar = SectionHeader({
+          backView: "shop",
+          icon: "list",
+          title: t("menuFamilyList")
+        });
 
         var lists = getCustomerShoppingLists(rec);
         var active = getActiveShoppingList(rec);
@@ -4782,96 +5410,17 @@
         );
       }
 
-      /* 6D. DEDICATED APP UPDATE SCREEN (ILMORA GITHUB RELEASES ONLY — ZERO UNRELATED SETTINGS) */
+      /* 6D. DEDICATED CUSTOMER APP UPDATE SCREEN (STRICT PRIVACY — ZERO RAW/TECH DATA) */
       function renderAppUpdatePage() {
-        var cfg = getNativeConfigSafe();
-        var upd = ui.lastUpdateResult || {};
-        var isChecking = ui.updateCheckLoading || !!upd.checking;
-        var isDownloading = !!upd.downloading;
-        var progressPct = Math.max(0, Math.min(100, Number(upd.progressPercent) || 0));
-        var hasUpdate = !!(upd.ok && upd.updateAvailable);
-        var verifiedReady = !!upd.verifiedApkReady;
-        var needsPerm = !!upd.needsUnknownSourcesPermission;
-        var latestVerName = upd.latestVersionName || cfg.versionName || "1.7.0";
-        var latestVerCode = upd.latestVersionCode || cfg.versionCode || 8;
-        var statusText = isDownloading
-          ? ("Downloading Verified APK: " + progressPct + "%")
-          : (isChecking
-            ? "Checking GitHub Releases..."
-            : (needsPerm
-              ? "Permission Required"
-              : (verifiedReady
-                ? "Verified & Ready to Install"
-                : (hasUpdate
-                  ? "Update Available"
-                  : (upd.ok === false
-                    ? "Check Failed"
-                    : "Already Up to Date")))));
-        var statusBadgeCls = isDownloading || isChecking
-          ? "bg-blue-100 text-[#0B1F47] border-blue-200"
-          : (needsPerm || upd.ok === false
-            ? "bg-rose-100 text-rose-800 border-rose-200"
-            : (verifiedReady || hasUpdate
-              ? "bg-amber-100 text-amber-900 border-amber-200"
-              : "bg-emerald-100 text-emerald-800 border-emerald-200"));
-        var sizeLabel = upd.apkSizeBytes ? formatBytesReadable(upd.apkSizeBytes) : "";
-
         return (
-          '<div class="max-w-2xl mx-auto space-y-4">' +
-            '<div class="flex items-center gap-2">' +
-              '<button type="button" data-nav-view="shop" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-[#0B1F47] shadow-2xs">' + t("backToShop") + "</button>" +
-              '<h1 class="text-lg font-black text-slate-900">🔄 ' + t("menuAppUpdate") + "</h1>" +
-            "</div>" +
-            '<div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-xs space-y-4">' +
-              '<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">' +
-                '<div>' +
-                  '<div class="text-sm font-black text-[#0B1F47]">ILMORA Official App Updater</div>' +
-                  '<div class="text-xs text-slate-500">HTTPS GitHub Releases • ' + esc((cfg.githubOwner || "howiearn53-cyber") + "/" + (cfg.githubRepo || "ILMORA-Technology")) + "</div>" +
-                "</div>" +
-                '<span class="px-3 py-1 rounded-full border text-[11px] font-black ' + statusBadgeCls + '">' + esc(statusText) + "</span>" +
-              "</div>" +
-              '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">' +
-                '<div class="rounded-2xl bg-[#F3F6FA] border border-slate-200 p-3.5 space-y-1">' +
-                  '<div class="text-[10px] font-extrabold text-slate-500 uppercase">Installed Version</div>' +
-                  '<div class="text-base font-black text-slate-900">v' + esc(cfg.versionName || "1.7.0") + " (Build " + esc(cfg.versionCode || 8) + ")</div>" +
-                  '<div class="text-[11px] font-mono text-slate-500">' + esc(cfg.applicationId || "com.aistudio.ilmora.kxmpzq") + "</div>" +
-                "</div>" +
-                '<div class="rounded-2xl bg-[#F3F6FA] border border-slate-200 p-3.5 space-y-1">' +
-                  '<div class="text-[10px] font-extrabold text-slate-500 uppercase">Latest Available Release</div>' +
-                  '<div class="text-base font-black text-[#1746A2]">v' + esc(latestVerName) + " (Build " + esc(latestVerCode) + ")</div>" +
-                  '<div class="text-[11px] text-slate-600">' + esc((upd.releaseDate || "GitHub Releases") + (sizeLabel ? " • " + sizeLabel : "")) + "</div>" +
-                "</div>" +
-              "</div>" +
-              (upd.releaseNotes
-                ? '<div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-1">' +
-                    '<div class="text-[11px] font-black text-[#1746A2]">' + esc(upd.releaseTitle || ("Release Notes • v" + latestVerName)) + "</div>" +
-                    '<div class="text-xs text-slate-700 whitespace-pre-line leading-relaxed">' + esc(upd.releaseNotes) + "</div>" +
-                  "</div>"
-                : "") +
-              (upd.apkSha256
-                ? '<div class="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5 text-[11px] font-mono text-emerald-800 break-all">SHA-256: ' + esc(upd.apkSha256) + "</div>"
-                : (hasUpdate
-                  ? '<div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5 text-[11px] font-bold text-amber-900">SHA-256 verification checksum is not yet published in this release metadata. Installation remains protected until a verified SHA-256 checksum is present.</div>'
-                  : "")) +
-              (isDownloading
-                ? '<div class="space-y-2 rounded-2xl bg-blue-50 border border-blue-200 p-3.5">' +
-                    '<div class="flex items-center justify-between text-xs font-black text-[#1746A2]"><span>Downloading Official ILMORA APK...</span><span>' + progressPct + "%</span></div>" +
-                    '<div class="w-full h-2.5 rounded-full bg-white border border-blue-200 overflow-hidden"><div class="h-full bg-[#FF8A24]" style="width:' + progressPct + '%"></div></div>' +
-                  "</div>"
-                : "") +
-              (upd.errorMessage || (upd.ok === false && upd.message) || ui.updateCheckMsg
-                ? '<div class="rounded-xl p-3 text-xs font-bold ' + (upd.errorMessage || upd.ok === false ? "bg-rose-50 border border-rose-200 text-rose-800" : "bg-blue-50 border border-blue-200 text-blue-900") + '">' + esc(upd.errorMessage || upd.message || ui.updateCheckMsg) + "</div>"
-                : "") +
-              '<div class="flex flex-wrap items-center gap-2 pt-1">' +
-                '<button id="appUpdateCheckBtn" type="button" ' + (isChecking || isDownloading ? "disabled " : "") + 'class="px-4 py-2.5 rounded-xl bg-[#1746A2] text-white text-xs font-black">' + (isChecking ? "Checking..." : "Check for Updates") + "</button>" +
-                (isDownloading
-                  ? '<button id="appUpdateCancelBtn" type="button" class="px-4 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-black">Cancel Download</button>'
-                  : (hasUpdate || verifiedReady || needsPerm
-                    ? '<button id="appUpdateInstallBtn" type="button" class="px-4 py-2.5 rounded-xl bg-[#FF8A24] text-white text-xs font-black">' + (needsPerm ? "Allow App Installs & Continue" : (verifiedReady ? "Install Verified APK" : (upd.errorMessage ? "Retry Download" : "Download & Install Update"))) + "</button>"
-                    : "")) +
-              "</div>" +
-              '<div class="text-[11px] text-slate-500 pt-2 border-t border-slate-100">Security: All updates require HTTPS GitHub Releases, matching package identity (' + esc(cfg.applicationId || "com.aistudio.ilmora.kxmpzq") + "), SHA-256 checksum verification, and matching signing certificate before Android installer launch.</div>" +
-            "</div>" +
+          '<div class="max-w-xl mx-auto space-y-4">' +
+            SectionHeader({
+              backView: "shop",
+              icon: "refresh",
+              title: t("menuAppUpdate"),
+              subtitle: t("updateSubtitle")
+            }) +
+            UpdateStatusSheet({ compact: false }) +
           "</div>"
         );
       }
@@ -8665,28 +9214,7 @@
       }
 
       function renderInAppUpdateBanner() {
-        var upd = ui.lastUpdateResult;
-        if (!upd || !upd.ok || !upd.updateAvailable) return "";
-        if (ui.updateBannerDismissedInSession && !upd.mandatory) return "";
-        var badgeText = upd.mandatory ? "MANDATORY UPDATE" : (upd.importance === "important" ? "IMPORTANT UPDATE" : "UPDATE AVAILABLE");
-        var badgeCls = upd.mandatory ? "bg-rose-600 text-white" : (upd.importance === "important" ? "bg-[#FF8A24] text-white" : "bg-[#1746A2] text-white");
-        var sizeStr = upd.apkSizeBytes ? (" • " + formatBytesReadable(upd.apkSizeBytes)) : "";
-        return (
-          '<div id="inAppUpdateBanner" class="mb-4 rounded-2xl border border-blue-200 bg-white shadow-sm p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">' +
-            '<div class="space-y-1 min-w-0">' +
-              '<div class="flex flex-wrap items-center gap-2">' +
-                '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wide ' + badgeCls + '">' + badgeText + "</span>" +
-                '<span class="text-xs font-black text-[#1746A2]">' + esc(upd.releaseTitle || ("ILMORA v" + (upd.latestVersionName || ""))) + "</span>" +
-                '<span class="text-[11px] font-bold text-slate-500">v' + esc(upd.currentVersionName || "1.7.0") + " → v" + esc(upd.latestVersionName || "") + " (Build " + esc(upd.latestVersionCode) + ")" + esc(sizeStr) + "</span>" +
-              "</div>" +
-              (upd.releaseNotes ? '<p class="text-xs text-slate-600 line-clamp-2">' + esc(upd.releaseNotes) + "</p>" : "") +
-            "</div>" +
-            '<div class="flex items-center gap-2 shrink-0">' +
-              (!upd.mandatory ? '<button id="inAppUpdateLaterBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold">Remind Me Later</button>' : "") +
-              '<button id="inAppUpdateNowBtn" type="button" class="px-4 py-2 rounded-xl bg-[#FF8A24] text-white text-xs font-black">Update Now</button>' +
-            "</div>" +
-          "</div>"
-        );
+        return UpdateStatusSheet({ compact: true });
       }
 
       function renderAdminTechGithubModule() {
@@ -10222,58 +10750,15 @@
       };
 
       function syncUpdateStateFromNative() {
-        if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.getAppUpdateState === "function") {
-          try {
-            var nativeUpd = JSON.parse(window.IlmoraAndroidBridge.getAppUpdateState());
-            if (nativeUpd && typeof nativeUpd === "object") {
-              ui.lastUpdateResult = nativeUpd;
-              ui.updateCheckLoading = !!nativeUpd.checking;
-            }
-          } catch (eUpd) {}
-        }
+        UpdateController.syncFromNative();
       }
 
       function triggerNativeUpdateCheck(openUpdatePage) {
-        if (ui.updateCheckLoading) return;
-        if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.checkForAppUpdate === "function") {
-          ui.updateCheckLoading = true;
-          ui.updateCheckMsg = "Checking official GitHub Releases update source...";
-          renderAll();
-          window.IlmoraAndroidBridge.checkForAppUpdate();
-        } else {
-          ui.updateCheckLoading = false;
-          ui.updateCheckMsg = "APK updates are checked and installed directly inside the Android app.";
-          showToast(ui.updateCheckMsg);
-          if (openUpdatePage) goToCustomerView("app_update");
-          else renderAll();
-        }
+        UpdateController.checkUpdates(openUpdatePage);
       }
 
       window.__ilmoraOnUpdateCheckResult = function (jsonStr) {
-        try {
-          var res = typeof jsonStr === "string" ? JSON.parse(jsonStr) : jsonStr;
-          ui.updateCheckLoading = !!(res && res.checking);
-          ui.lastUpdateResult = res;
-          if (!res || !res.ok) {
-            ui.updateCheckMsg = (res && (res.errorMessage || res.message)) || "Update check could not complete.";
-            if (!res || !res.downloading) showToast(ui.updateCheckMsg);
-          } else if (res.downloading) {
-            ui.updateCheckMsg = "Downloading official APK: " + (Number(res.progressPercent) || 0) + "%";
-          } else if (res.errorMessage) {
-            ui.updateCheckMsg = res.errorMessage;
-          } else if (res.updateAvailable) {
-            ui.updateBannerDismissedInSession = false;
-            ui.updateCheckMsg = res.statusMessage || ("Update available: v" + (res.latestVersionName || "") + " (Build " + res.latestVersionCode + ").");
-          } else {
-            ui.updateCheckMsg = res.statusMessage || ("Your ILMORA app is already up to date (v" + (res.currentVersionName || "1.7.0") + ", Build " + (res.currentVersionCode || 8) + ").");
-          }
-          renderAll();
-        } catch (err) {
-          console.warn("Failed to parse update check result", err);
-          ui.updateCheckLoading = false;
-          ui.updateCheckMsg = "Received malformed update response from Android host.";
-          renderAll();
-        }
+        UpdateController.onNativeResult(jsonStr);
       };
 
       window.__ilmoraOnAssistantResult = function (jsonStr) {
@@ -11333,9 +11818,8 @@
           var mId = menuItemBtn.getAttribute("data-menu-item");
           ui.moreMenuOpen = false;
           if (mId === "app_update") {
-            syncUpdateStateFromNative();
-            goToCustomerView("app_update");
-            triggerNativeUpdateCheck(true);
+            UpdateController.syncFromNative();
+            UpdateController.checkUpdates(true);
           } else if (mId === "shopping_list") {
             ensureActiveCustomerProfile();
             goToCustomerView("shopping_list");
@@ -12270,14 +12754,12 @@
         }
 
         if (el.id === "appUpdateCheckBtn") {
-          triggerNativeUpdateCheck(false);
+          UpdateController.checkUpdates(false);
           return;
         }
 
         if (el.id === "appUpdateCancelBtn") {
-          if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.cancelAppUpdateDownload === "function") {
-            window.IlmoraAndroidBridge.cancelAppUpdateDownload();
-          }
+          UpdateController.cancelDownload();
           return;
         }
 
@@ -12285,14 +12767,7 @@
           if (!ui.staffSession && el.id === "inAppUpdateNowBtn") {
             ui.customerView = "app_update";
           }
-          if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.startAppUpdateDownload === "function") {
-            window.IlmoraAndroidBridge.startAppUpdateDownload();
-          } else if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.openUpdateInstallerDialog === "function") {
-            window.IlmoraAndroidBridge.openUpdateInstallerDialog();
-          } else if (ui.lastUpdateResult && ui.lastUpdateResult.apkDownloadUrl) {
-            window.open(ui.lastUpdateResult.apkDownloadUrl, "_blank");
-          }
-          renderAll();
+          UpdateController.startDownloadOrInstall();
           return;
         }
 
@@ -12345,16 +12820,12 @@
         }
 
         if (el.id === "inAppUpdateLaterBtn") {
-          ui.updateBannerDismissedInSession = true;
-          if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.remindUpdateLater === "function" && ui.lastUpdateResult) {
-            window.IlmoraAndroidBridge.remindUpdateLater(Number(ui.lastUpdateResult.latestVersionCode) || 0);
-          }
-          renderAll();
+          UpdateController.dismissBanner();
           return;
         }
 
         if (el.id === "adminTestUpdateBtn" && ui.staffSession && ui.staffSession.role === "admin") {
-          triggerNativeUpdateCheck(false);
+          UpdateController.checkUpdates(false);
           return;
         }
 
