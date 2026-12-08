@@ -51,6 +51,11 @@ class UpdateCheckWorker(
 object UpdateScheduler {
   const val PERIODIC_WORK_NAME = "ilmora_periodic_update_check"
 
+  fun cancelPeriodicCheck(context: Context) {
+    val wm = runCatching { WorkManager.getInstance(context.applicationContext) }.getOrNull() ?: return
+    wm.cancelUniqueWork(PERIODIC_WORK_NAME)
+  }
+
   fun schedulePeriodicCheck(context: Context) {
     val cfg = IlmoraConfigStore.loadConfig(context)
     val wm = runCatching { WorkManager.getInstance(context.applicationContext) }.getOrNull() ?: return

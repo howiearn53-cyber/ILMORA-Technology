@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.ILMORA" parent="android:Theme.DeviceDefault.NoActionBar">
-        <item name="android:windowBackground">@color/ilmora_royal_blue</item>
-        <item name="android:statusBarColor">@color/ilmora_royal_blue</item>
-        <item name="android:navigationBarColor">@color/ilmora_white</item>
+        <item name="android:windowBackground">@color/ilmora_navy</item>
+        <item name="android:statusBarColor">@color/ilmora_navy</item>
+        <item name="android:navigationBarColor">@color/ilmora_navy_dark</item>
     </style>
 </resources>

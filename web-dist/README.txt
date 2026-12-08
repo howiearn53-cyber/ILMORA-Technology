@@ -2,16 +2,16 @@ ILMORA HOME DELIVERY SERVICE — Web Deployment Package
 ILMORA TECHNOLOGIES
 
 Version Separation:
-- Web Application Version: 1.6.0 (this web-dist/index.html bundle)
-- Companion Android APK: versionName 1.6.0 | versionCode 7 (com.aistudio.ilmora.kxmpzq)
+- Web Application Version: 1.7.0 (this web-dist/index.html bundle)
+- Companion Android APK: versionName 1.7.0 | versionCode 8 (com.aistudio.ilmora.kxmpzq)
 - Official GitHub Repository: https://github.com/howiearn53-cyber/ILMORA-Technology
 
 Included Files:
 - index.html : Complete self-contained ILMORA Web Application containing:
-  * Customer Storefront (English / Urdu RTL, Favorites, Product Detail, Reviews, Cart, Makli COD Checkout with GPS & Address Book, 4-Stage Order Timeline, Personal Customer COD & Account Ledger)
-  * 3-Option Customer Menu: Smart Shop Assistant (Firebase AI Logic in Android), Family Shopping List (multi-list editing, status filters, cost estimates, HTTPS cross-device sync), and App Update (GitHub Releases verification inside Android)
+  * Customer Storefront (Navy + Gold theme with Light/Dark Mode, Device Performance Optimization tiers, Quick View, Search Autocomplete, 12/page catalog pagination, English / Urdu RTL, Favorites, Public Reviews, Zero-Auth Household Local Profiles, Cart, Makli FREE COD Checkout with GPS & Address Book, 4-Stage Order Timeline, Personal Customer COD & Account Ledger)
+  * 3-Option Customer Menu: Smart Shop Assistant (Firebase AI Logic in Android), Family Shopping List (multi-list editing, status filters, cost estimates, HTTPS cross-device sync), and App Update (manual GitHub Releases verification inside Android)
   * Rider Delivery & COD Settlement Portal
-  * Admin Command Center (Orders, Customers, Products & Warehouses, Double-Entry Financial Ledger & 15 Financial Reports, Rider Fleet, GitHub Control Center, App Update Management & Rollback Pinning, System Settings, Audit Logs, JSON Backup & Restore)
+  * Admin Command Center (Orders, Customers, Products & Warehouses, Double-Entry Financial Ledger & 15 Financial Reports, Memoized BI + Smart Business Insights + Drill-Down Modal + Customizable Report Canvas, Home Banner & Typography Settings, Rider Fleet, GitHub Control Center, Manual-First App Update Management & Rollback Pinning, System Settings, Audit Logs, JSON Backup & Restore)
 
 Deployment & Security Instructions:
 1. Static Web Hosting:

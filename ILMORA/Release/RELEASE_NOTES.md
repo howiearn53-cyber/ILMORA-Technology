@@ -1,14 +1,13 @@
-# ILMORA v1.6.0 (Build 7) Release Notes
+# ILMORA v1.7.0 (Build 8) Release Notes
 
-- **Completely Local Admin Authentication (`LocalAdminAuthManager.kt`)**: Admin authentication runs 100% locally on the device with fixed read-only username `admin` and zero dependency on an external backend, HTTPS URL, Firebase, OTP gateway, or GitHub API.
-- **Cryptographically Secure Initial Password Generator (`SecureRandom`)**: Generates a 16-character strong random password (uppercase, lowercase, numbers, and special characters) on first setup, displays it clearly by default with **Copy** (flagged sensitive on Android 13+) and **Show/Hide** controls, and requires explicit confirmation before persisting.
-- **Android Keystore + Salted PBKDF2 Storage**: Stores a salted `PBKDF2WithHmacSHA256` (`120,000` iterations) hash encrypted with **Android Keystore AES-256-GCM** inside `MODE_PRIVATE` `SharedPreferences`, persisting safely across app updates without plaintext storage or resets.
-- **Optional Password Change & Role Isolation**: Added **Admin Settings → Security → Change Admin Password** (`Current Password`, `New Password`, `Confirm New Password`) with immediate invalidation of the old password and older sessions, strict Admin vs Rider separation, and clear device-local limitation disclosure.
+- **Navy + Gold Theme, Light/Dark Mode & Typography Controls**: Upgraded the Android Material 3 theme, splash screen (`IlmoraSplashScreen.kt`), and storefront UI to the vibrant Navy (`#0B1F47`) and Gold (`#D97706` / `#F59E0B`) palette with persistent Dark Mode (`ilmora_theme_v1`), Admin-configurable Home Banner (`store.homeBanner`), and font/scale controls (`store.uiPrefs`).
+- **Device Optimization Engine (`DeviceOptimizationHelper.kt`)**: Profiles device RAM, low-RAM status, CPU cores, density, and font scale to select `performance`, `balanced`, or `high_quality` (`data-perf`) tiers with user override support.
+- **Zero-Auth Customer Profiles & Privacy Protection**: Automatic local household customer profiles (`ILM-10001+`) with local switcher (zero login/password/OTP gates), zero numeric customer stock counts (`Available`, `Limited Stock`, `Out of Stock`), Quick View modal, Search autocomplete, 12-item catalog pagination, Makli FREE delivery (`Rs. 0`), and COD-only checkout.
+- **Manual-First App Update & Admin BI Command Center**: Set `autoUpdateEnabled = false` by default for manual update checking; added memoized `computeReports()`, deterministic `computeSmartBusinessInsights()`, interactive Drill-Down Modal, customizable Smart Report Canvas (`pinnedReports`), and 20-item Admin table pagination while preserving 100% local Android Keystore Admin authentication.
 
 ## Artifact Verification
 - **APK File**: `ILMORA.apk`
 - **Package ID**: `com.aistudio.ilmora.kxmpzq`
-- **Version**: `1.6.0` (`versionCode: 7`)
-- **Size**: `21977346` bytes
-- **SHA-256**: `91e1e1fbea165c8178b4045e1a8ed637be79856151a8b391aefba7ccaa0a2090`
+- **Version**: `1.7.0` (`versionCode: 8`)
 - **Signing Cert SHA-256**: `53:CB:52:3F:B1:66:E4:3B:4F:21:CA:CB:1F:26:09:A0:11:7F:3A:EA:33:07:6D:78:D8:4D:47:8F:F8:55:FF:83`
+- **Release Tag**: `v1.7.0` (exact APK `sha256` and `apkSizeBytes` are computed and published by `.github/workflows/ilmora-release.yml` when building the signed APK)

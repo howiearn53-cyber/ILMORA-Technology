@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ilmora_royal_blue">#FF1746A2</color>
-    <color name="ilmora_orange">#FFFF8A24</color>
+    <color name="ilmora_navy">#FF0B1F47</color>
+    <color name="ilmora_navy_dark">#FF071530</color>
+    <color name="ilmora_gold">#FFD4AF37</color>
+    <color name="ilmora_gold_warm">#FFF59E0B</color>
+    <color name="ilmora_royal_blue">#FF0B1F47</color>
+    <color name="ilmora_orange">#FFD4AF37</color>
     <color name="ilmora_white">#FFFFFFFF</color>
-    <color name="ilmora_light_grey">#FFF3F6FA</color>
+    <color name="ilmora_light_grey">#FFF8FAFC</color>
 </resources>

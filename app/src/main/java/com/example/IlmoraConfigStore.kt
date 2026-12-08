@@ -8,7 +8,7 @@ data class IlmoraNativeConfig(
   val githubOwner: String = IlmoraConfigStore.DEFAULT_GITHUB_OWNER,
   val githubRepo: String = IlmoraConfigStore.DEFAULT_GITHUB_REPO,
   val githubAssetPattern: String = IlmoraConfigStore.DEFAULT_GITHUB_ASSET_PATTERN,
-  val autoUpdateEnabled: Boolean = true,
+  val autoUpdateEnabled: Boolean = false,
   val otpWebhookUrl: String = "",
   val mapsApiKey: String = "",
   val syncEndpointUrl: String = "",
@@ -109,7 +109,7 @@ object IlmoraConfigStore {
       githubAssetPattern =
         (prefs.getString(KEY_GH_ASSET, DEFAULT_GITHUB_ASSET_PATTERN) ?: DEFAULT_GITHUB_ASSET_PATTERN)
           .ifBlank { DEFAULT_GITHUB_ASSET_PATTERN },
-      autoUpdateEnabled = prefs.getBoolean(KEY_AUTO_UPDATE, true),
+      autoUpdateEnabled = prefs.getBoolean(KEY_AUTO_UPDATE, false),
       otpWebhookUrl = prefs.getString(KEY_OTP_URL, "") ?: "",
       mapsApiKey = prefs.getString(KEY_MAPS_KEY, "") ?: "",
       syncEndpointUrl = prefs.getString(KEY_SYNC_URL, "") ?: "",

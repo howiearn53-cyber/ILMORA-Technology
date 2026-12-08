@@ -1,5 +1,12 @@
 # ILMORA Production Release Notes
 
+## v1.7.0 (Build 8) — Premium Navy + Gold UI, Device Optimization, Zero-Auth Customer Experience & BI Command Center
+- **Vibrant Navy + Gold Brand Identity & Dark Mode**: Upgraded native Material 3 (`#0B1F47` Navy + `#D97706`/`#F59E0B` Gold) and web design system with instant Light/Dark theme persistence (`ilmora_theme_v1`), brand-matched splash screen (`IlmoraSplashScreen.kt`), and Admin-configurable Home Banner (`store.homeBanner`) and Typography/Font-Scale preferences (`store.uiPrefs`).
+- **Device Performance & Display Optimization Engine (`DeviceOptimizationHelper.kt`)**: Inspects device RAM, low-RAM flag, CPU cores, and system display density/font scale to select `performance`, `balanced`, or `high_quality` (`data-perf`) rendering tiers automatically while allowing manual overrides.
+- **Frictionless Zero-Auth Customer UX & Privacy Protection**: Replaced customer login/password/OTP gates with automatic household local profiles (`ILM-10001+`) supporting local multi-profile switching, zero numeric stock exposure (`Available`, `Limited Stock`, `Out of Stock` only), Quick View modal, live Search autocomplete, 12-item catalog pagination, Makli FREE delivery (`Rs. 0`), and COD-only checkout.
+- **Manual-First App Update Policy**: Disabled automatic background update polling by default (`autoUpdateEnabled = false`); customers and admins trigger updates manually via **Customer Menu (`⋮`) → App Update** or **Admin → Technology Center**.
+- **Admin Smart BI, Insights & Drill-Down Canvas**: Added memoized `computeReports()`, deterministic read-only `computeSmartBusinessInsights()`, interactive Revenue/Profit/Orders Drill-Down Modal, customizable Smart Report Canvas (`pinnedReports`), and 20-item Admin table pagination.
+
 ## v1.6.0 (Build 7) — Local Admin Random Password Generator & Android Keystore Management
 - **100% Local Admin Authentication (`LocalAdminAuthManager.kt`)**: Removed backend, HTTPS API URL, Firebase, OTP, and GitHub dependencies from Admin sign-in; Admin username remains fixed read-only `admin`.
 - **Cryptographically Secure Initial Setup (`SecureRandom`)**: Generates a 16-character strong Admin password (uppercase, lowercase, numbers, special characters) on first setup, displays it clearly with **Copy** and **Show/Hide** controls, and requires explicit confirmation before persisting.

@@ -3,6 +3,7 @@ package com.example
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -33,9 +34,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.theme.IlmoraOrange
-import com.example.ui.theme.IlmoraRoyalBlue
-import com.example.ui.theme.IlmoraRoyalBlueDark
+import com.example.ui.theme.IlmoraGold
+import com.example.ui.theme.IlmoraGoldWarm
+import com.example.ui.theme.IlmoraNavy
+import com.example.ui.theme.IlmoraNavyDeep
+import com.example.ui.theme.IlmoraNavyMid
 import com.example.ui.theme.IlmoraWhite
 
 @Composable
@@ -49,7 +52,7 @@ fun IlmoraSplashOverlay(visible: Boolean, versionName: String) {
       modifier =
         Modifier.fillMaxSize()
           .background(
-            Brush.verticalGradient(colors = listOf(IlmoraRoyalBlue, IlmoraRoyalBlueDark))
+            Brush.verticalGradient(colors = listOf(IlmoraNavyMid, IlmoraNavy, IlmoraNavyDeep))
           )
           .padding(24.dp)
           .testTag("ilmora_splash_screen"),
@@ -60,13 +63,14 @@ fun IlmoraSplashOverlay(visible: Boolean, versionName: String) {
         verticalArrangement = Arrangement.Center,
       ) {
         Surface(
-          modifier = Modifier.size(104.dp),
-          shape = RoundedCornerShape(28.dp),
+          modifier = Modifier.size(108.dp),
+          shape = RoundedCornerShape(30.dp),
           color = IlmoraWhite,
-          shadowElevation = 12.dp,
+          border = BorderStroke(2.5.dp, IlmoraGold),
+          shadowElevation = 16.dp,
         ) {
           Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-            IlmoraBagLogoMark(modifier = Modifier.size(72.dp))
+            IlmoraBagLogoMark(modifier = Modifier.size(76.dp))
           }
         }
 
@@ -75,18 +79,19 @@ fun IlmoraSplashOverlay(visible: Boolean, versionName: String) {
         Text(
           text = stringResource(R.string.app_name),
           color = IlmoraWhite,
-          fontSize = 30.sp,
+          fontSize = 32.sp,
           fontWeight = FontWeight.Black,
-          letterSpacing = 2.sp,
+          letterSpacing = 3.sp,
         )
 
         Spacer(modifier = Modifier.height(4.dp))
 
         Text(
           text = stringResource(R.string.splash_subtitle),
-          color = Color(0xFFE2E8F0),
-          fontSize = 13.sp,
-          fontWeight = FontWeight.Bold,
+          color = IlmoraGold,
+          fontSize = 12.sp,
+          fontWeight = FontWeight.ExtraBold,
+          letterSpacing = 1.5.sp,
           textAlign = TextAlign.Center,
         )
 
@@ -94,22 +99,22 @@ fun IlmoraSplashOverlay(visible: Boolean, versionName: String) {
 
         Surface(
           shape = RoundedCornerShape(50),
-          color = IlmoraOrange,
+          color = IlmoraGold,
         ) {
           Text(
             text = stringResource(R.string.splash_badge),
-            color = Color(0xFF0F172A),
+            color = IlmoraNavyDeep,
             fontSize = 11.sp,
-            fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+            fontWeight = FontWeight.Black,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
           )
         }
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(34.dp))
 
         CircularProgressIndicator(
-          color = IlmoraOrange,
-          trackColor = Color.White.copy(alpha = 0.25f),
+          color = IlmoraGold,
+          trackColor = Color.White.copy(alpha = 0.2f),
           strokeWidth = 3.dp,
           modifier = Modifier.size(28.dp),
         )
@@ -121,16 +126,17 @@ fun IlmoraSplashOverlay(visible: Boolean, versionName: String) {
       ) {
         Text(
           text = stringResource(R.string.company_name),
-          color = Color.White.copy(alpha = 0.85f),
+          color = Color.White.copy(alpha = 0.88f),
           fontSize = 12.sp,
           fontWeight = FontWeight.Bold,
-          letterSpacing = 1.sp,
+          letterSpacing = 1.2.sp,
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
           text = "v$versionName",
-          color = Color.White.copy(alpha = 0.65f),
+          color = IlmoraGold.copy(alpha = 0.85f),
           fontSize = 11.sp,
+          fontWeight = FontWeight.SemiBold,
         )
       }
     }
@@ -145,14 +151,12 @@ fun IlmoraBagLogoMark(modifier: Modifier = Modifier) {
     fun x(v: Float) = v * scaleX
     fun y(v: Float) = v * scaleY
 
-    // Royal Blue badge background
     drawRoundRect(
-      color = IlmoraRoyalBlue,
+      color = IlmoraNavy,
       cornerRadius = androidx.compose.ui.geometry.CornerRadius(x(9f), y(9f)),
       size = size,
     )
 
-    // White shopping bag body
     val bagPath =
       Path().apply {
         moveTo(x(8f), y(14f))
@@ -165,7 +169,6 @@ fun IlmoraBagLogoMark(modifier: Modifier = Modifier) {
       }
     drawPath(bagPath, color = IlmoraWhite)
 
-    // Orange handle
     val handlePath =
       Path().apply {
         moveTo(x(13f), y(14f))
@@ -176,11 +179,10 @@ fun IlmoraBagLogoMark(modifier: Modifier = Modifier) {
       }
     drawPath(
       handlePath,
-      color = IlmoraOrange,
+      color = IlmoraGold,
       style = Stroke(width = x(2.4f), cap = StrokeCap.Round),
     )
 
-    // Bold Royal Blue M mark
     val mPath =
       Path().apply {
         moveTo(x(12.2f), y(20f))
@@ -190,20 +192,19 @@ fun IlmoraBagLogoMark(modifier: Modifier = Modifier) {
       }
     drawPath(
       mPath,
-      color = IlmoraRoyalBlue,
+      color = IlmoraNavy,
       style = Stroke(width = x(2.5f), cap = StrokeCap.Round, join = StrokeJoin.Round),
     )
 
-    // Orange speed/delivery lines
     drawLine(
-      color = IlmoraOrange,
+      color = IlmoraGoldWarm,
       start = Offset(x(21.2f), y(23f)),
       end = Offset(x(25.4f), y(23f)),
       strokeWidth = x(1.8f),
       cap = StrokeCap.Round,
     )
     drawLine(
-      color = IlmoraOrange,
+      color = IlmoraGold,
       start = Offset(x(22.6f), y(25.5f)),
       end = Offset(x(27f), y(25.5f)),
       strokeWidth = x(1.8f),

@@ -11,9 +11,9 @@ Official production platform for **ILMORA** (Makli delivery operations), combini
 
 | Component | Version Identifier | Source of Truth | Notes |
 | --- | --- | --- | --- |
-| **Web Application** | `1.6.0` | `web-dist/index.html`, `app/src/main/assets/index.html` | Single-file HTML/JS storefront, Rider portal, and Admin Command Center |
-| **Android APK (`versionName`)** | `1.6.0` | `app/build.gradle.kts`, `APK/version.json`, `ILMORA/Release/release.json` | Human-readable release version shipped in the Android package |
-| **Android APK (`versionCode`)** | `7` | `app/build.gradle.kts` (`versionCode = 7`) | Monotonic integer build number enforced for safe in-app upgrades |
+| **Web Application** | `1.7.0` | `web-dist/index.html`, `app/src/main/assets/index.html` | Single-file HTML/JS storefront, Rider portal, and Admin Command Center |
+| **Android APK (`versionName`)** | `1.7.0` | `app/build.gradle.kts`, `APK/version.json`, `ILMORA/Release/release.json` | Human-readable release version shipped in the Android package |
+| **Android APK (`versionCode`)** | `8` | `app/build.gradle.kts` (`versionCode = 8`) | Monotonic integer build number enforced for safe in-app upgrades |
 
 > Always increment `versionCode` in `app/build.gradle.kts` on every Android APK release; Web App UI/assets (`web-dist/index.html`) can be deployed independently or bundled inside the next APK build.
 
@@ -22,12 +22,12 @@ Official production platform for **ILMORA** (Makli delivery operations), combini
 ## Implemented Architecture & Features
 
 ### 1. Customer Application (Android & Web)
-- **Catalog & Bilingual Storefront**: Category filtering, product detail pages, Favorites, Public Positive Reviews, Cart, and instant English / Urdu (RTL) switching.
-- **Customer Accounts & Order Tracking**: Permanent Customer IDs (`ILM-10001+`), salted SHA-256 client password hashing, optional HTTPS OTP password recovery (`OtpGatewayClient.kt`), Makli Cash-on-Delivery (COD) checkout with mandatory fresh GPS coordinates (`LocationHelper.kt`) and Address Book, 4-stage order progress timeline, and Personal Customer COD & Account Ledger.
+- **Navy + Gold Bilingual Storefront & Performance Engine**: Adaptive Light/Dark Mode (`ilmora_theme_v1`), Admin-configured dynamic Home Banner (`store.homeBanner`), device-aware performance tiers (`DeviceOptimizationHelper.kt` -> `performance` / `balanced` / `high_quality`), Quick View product modal, live Search autocomplete, 12/page catalog pagination, Favorites, Public Reviews, Cart, and instant English / Urdu (RTL) switching.
+- **Zero-Auth Household Local Profiles & Privacy-First Catalog**: Automatic active local Customer Profile (`ILM-10001+`) with seamless local multi-profile switching (zero login, password, or OTP prompts), zero numeric stock exposure to customers (`Available`, `Limited Stock`, `Out of Stock` only), Makli-only FREE Delivery (`Rs. 0`) Cash-on-Delivery (COD) checkout with fresh GPS coordinates (`LocationHelper.kt`) and Address Book, 4-stage order progress timeline, and Personal Customer COD & Account Ledger.
 - **Redesigned 3-Option Customer Menu (`⋮`)**:
-  1. **Smart Shop Assistant**: Powered by Firebase AI Logic (`SmartShopAssistantEngine.kt`, Gemini model) with Firebase App Check (`AppCheckInit.kt`), providing English and Urdu natural-language product search, complementary live-catalog recommendations, real prices/stock status, and direct `+ Cart` and `+ List` actions.
+  1. **Smart Shop Assistant**: Powered by Firebase AI Logic (`SmartShopAssistantEngine.kt`, Gemini model) with Firebase App Check (`AppCheckInit.kt`), providing English and Urdu natural-language product search, complementary live-catalog recommendations, real prices/availability status, and direct `+ Cart` and `+ List` actions.
   2. **Family Shopping List**: Customer-isolated multi-list manager with inline item editing, `Pending` / `Purchased` filters, progress indicator, pending and total cost estimates, bulk pending-to-cart add, out-of-stock indicators, and HTTPS cross-device sync (`CustomerListSyncClient.kt` -> `POST /api/customer/shopping-lists/sync`).
-  3. **App Update**: Dedicated update screen showing installed vs. latest APK `versionName` and `versionCode`, SHA-256 integrity preview, live download percentage bar, cancel/retry controls, `REQUEST_INSTALL_PACKAGES` permission prompt, and verified `FileProvider` handoff (`UpdateManager.kt`).
+  3. **App Update**: Manual-first dedicated update screen showing installed vs. latest APK `versionName` and `versionCode`, SHA-256 integrity preview, live download percentage bar, cancel/retry controls, `REQUEST_INSTALL_PACKAGES` permission prompt, and verified `FileProvider` handoff (`UpdateManager.kt`).
 
 ### 2. Rider Delivery & Settlement Portal
 - Role-gated Staff Sign-In (opened by tapping the ILMORA brand logo 5 times).
@@ -37,9 +37,9 @@ Official production platform for **ILMORA** (Makli delivery operations), combini
 - **Fixed Admin Account & Device-Local Android Keystore Authentication**: Admin username is fixed to `admin` (read-only) and runs **100% locally on the device** with zero external server, Firebase, OTP, or GitHub dependency (`LocalAdminAuthManager.kt`). On first setup, a cryptographically strong 16-character random password (uppercase, lowercase, numbers, special characters) is generated via `SecureRandom`, displayed clearly with **Copy** and **Show/Hide** controls, and requires explicit confirmation before saving as a salted `PBKDF2WithHmacSHA256` hash (`120,000` iterations) inside **Android Keystore AES-256-GCM** encrypted storage. Stored credentials persist across APK updates and migrations.
 - **Optional Password Management & Role Separation**: **Admin Settings → Security → Change Admin Password** lets the Admin rotate passwords anytime (`Current Password`, `New Password`, `Confirm New Password`), immediately invalidating the old password and older session tokens without touching Rider credentials.
 - **Device-Local Limitation**: Admin authentication and password changes are strictly device-local and do **not** automatically sync across multiple devices.
-- **Operational & BI Suites**: Executive / Operations / Analytics workspace modes, Global Search, Notification Center, Order Dispatch, Customer Directory & Feedback moderation, Product/Inventory/Warehouse transfers, Rider Accounts & Live Map, Audit Trail, and JSON Backup & Restore.
+- **Operational & BI Suites**: Executive / Operations / Analytics workspace modes, memoized analytics engine (`computeReports()`), deterministic Smart Business Insights (`computeSmartBusinessInsights()`), interactive Drill-Down Modal (`renderAdminDrilldownModal()`), customizable Smart Report Canvas (`pinnedReports`), 20/page table pagination, Dynamic Home Banner & Typography controls, Global Search, Notification Center, Order Dispatch, Customer Directory & Feedback moderation, Product/Inventory/Warehouse transfers, Rider Accounts & Live Map, Audit Trail, and JSON Backup & Restore.
 - **Financial Ledger & Accounting**: Double-entry Chart of Accounts, 9 operating expense categories, supplier purchases, opening balances, COD discrepancy review, rider cash/digital settlements, daily closing, journal reversals, and 15 CSV-exportable financial reports.
-- **Technology Center**: Public GitHub Control Center (`GitHubControlClient.kt`), App Update Management, stable release pinning (`APK/version.json` with `"rollback": true`), and optional HTTPS backend integration for controlled file commits and APK release publishing.
+- **Technology Center**: Public GitHub Control Center (`GitHubControlClient.kt`), manual-first App Update Management, stable release pinning (`APK/version.json` with `"rollback": true`), and optional HTTPS backend integration for controlled file commits and APK release publishing.
 
 ---
 
@@ -108,7 +108,7 @@ Deploy `/backend` behind **HTTPS**, then configure `ILMORA_BACKEND_BASE_URL` in 
 > Never commit `.keystore`, `.jks`, `.env`, passwords, or tokens to Git.
 
 ### In-App Update Verification (`UpdateManager.kt`)
-- Checks `APK/version.json` and GitHub Releases (`https://api.github.com/repos/howiearn53-cyber/ILMORA-Technology/releases/latest`) every 12 hours via `WorkManager` (`UpdateCheckWorker.kt`) and manually via **Customer Menu (`⋮`) -> App Update**.
+- Manual-first update architecture: automatic background polling (`autoUpdateEnabled`) defaults to `false`; users check manually via **Customer Menu (`⋮`) -> App Update**. When explicitly enabled by Admin, `WorkManager` (`UpdateCheckWorker.kt`) checks `APK/version.json` and GitHub Releases (`https://api.github.com/repos/howiearn53-cyber/ILMORA-Technology/releases/latest`) every 12 hours.
 - Enforces **HTTPS-only** manifest and APK URLs, `packageName == com.aistudio.ilmora.kxmpzq`, strictly higher `versionCode`, full **SHA-256** checksum match, and matching **signing certificate fingerprint** before launching Android's package installer.
 
 ---

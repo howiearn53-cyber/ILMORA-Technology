@@ -31,15 +31,15 @@ class ExampleRobolectricTest {
   @get:Rule val composeTestRule = createAndroidComposeRule<MainActivity>()
 
   @Test
-  fun `app name and version match ILMORA v1_6_0 requirements`() {
+  fun `app name and version match ILMORA v1_7_0 requirements`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     assertEquals("ILMORA", context.getString(R.string.app_name))
-    assertEquals("1.6.0", BuildConfig.VERSION_NAME)
-    assertEquals(7, BuildConfig.VERSION_CODE)
+    assertEquals("1.7.0", BuildConfig.VERSION_NAME)
+    assertEquals(8, BuildConfig.VERSION_CODE)
   }
 
   @Test
-  fun `bundled upgraded HTML asset exists and enforces v1_6_0 local admin security and features`() {
+  fun `bundled upgraded HTML asset exists and enforces v1_7_0 UI, zero-auth customer UX, and BI features`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val html = context.assets.open("index.html").bufferedReader().use { it.readText() }
     val required =
@@ -85,8 +85,27 @@ class ExampleRobolectricTest {
         "__ilmoraOnLocationResult",
         "__ilmoraOnPhotoResult",
         "__ilmoraOnRiderLocationUpdate",
-        "__ilmoraOnOtpResult",
         "__ilmoraOnUpdateCheckResult",
+        // v1.7.0 theme, device optimization, zero-auth household profiles & Admin BI
+        "data-theme",
+        "ilmora_theme_v1",
+        "ilmora_perf_tier_v1",
+        "getDeviceOptimizationProfile",
+        "ensureActiveCustomerProfile",
+        "switchLocalCustomerProfile",
+        "addLocalProfileForm",
+        "data-quick-view",
+        "data-search-pick",
+        "data-cat-page",
+        "computeSmartBusinessInsights",
+        "renderAdminDrilldownModal",
+        "data-pin-report",
+        "adminHomeBannerForm",
+        "adminUiPrefsForm",
+        "applyUiTypographyPrefs",
+        "data-adm-list-page",
+        "custThemeToggleBtn",
+        "toggleThemeMode",
         // v1.4.0 redesigned 3-item Customer Menu & upgraded modules
         "moreMenuBtn",
         "moreMenuDropdown",
@@ -201,6 +220,16 @@ class ExampleRobolectricTest {
         "openAdminRecoverBtn",
         "resolveConfiguredAdminBackendUrl",
         "setupInitialAdminAccount",
+        "customerLoginForm",
+        "customerRegisterForm",
+        "forgotRequestForm",
+        "forgotResetForm",
+        "__ilmoraOnOtpResult",
+        "customerLogoutBtn",
+        "cfgOtpUrlInp",
+        "data-open-auth",
+        "returnViewAfterAuth",
+        "accountAuthTab",
       )
       .forEach { removed ->
         assertFalse("Removed duplicate/legacy artifact or secret should not exist: $removed", html.contains(removed))
@@ -880,6 +909,22 @@ class ExampleRobolectricTest {
     val afterCooldown =
       JSONObject(LocalAdminAuthManager.authenticateInternal(context, "admin", newStrongPass, testProtector, nowMs = 1_080_000L))
     assertTrue("Valid login succeeds after lockout cooldown expires", afterCooldown.getBoolean("ok"))
+  }
+
+  @Test
+  fun `device optimization helper builds valid telemetry profile and auto update defaults to manual`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    assertFalse("Auto-update must default to manual-only (false)", IlmoraNativeConfig().autoUpdateEnabled)
+    val profile = DeviceOptimizationHelper.detectProfile(context)
+    assertTrue(profile.tier in setOf("performance", "balanced", "high_quality"))
+    assertTrue(profile.cpuCores >= 1)
+    assertTrue(profile.totalRamMb >= 512L)
+
+    val json = JSONObject(DeviceOptimizationHelper.toJsonString(context))
+    assertEquals(profile.tier, json.getString("tier"))
+    assertEquals(profile.cpuCores, json.getInt("cpuCores"))
+    assertEquals(profile.totalRamMb, json.getLong("totalRamMb"))
+    assertEquals(profile.isLowRamDevice, json.getBoolean("isLowRamDevice"))
   }
 
   @Test

@@ -118,11 +118,12 @@ class MainActivity : ComponentActivity() {
     super.onCreate(savedInstanceState)
     configureAppCheck(this, intent)
     enableEdgeToEdge(
-      statusBarStyle = SystemBarStyle.dark(0xFF1746A2.toInt()),
-      navigationBarStyle = SystemBarStyle.light(0xFFFFFFFF.toInt(), 0xFF0F172A.toInt()),
+      statusBarStyle = SystemBarStyle.dark(0xFF0B1F47.toInt()),
+      navigationBarStyle = SystemBarStyle.light(0xFFFFFFFF.toInt(), 0xFF071530.toInt()),
     )
 
-    UpdateScheduler.schedulePeriodicCheck(applicationContext)
+    // Ensure background periodic update polling stays disabled (manual App Update check only).
+    UpdateScheduler.cancelPeriodicCheck(applicationContext)
     val openUpdateFromNotification =
       intent?.getBooleanExtra(UpdateNotificationHelper.EXTRA_OPEN_UPDATE_CHECK, false) == true
     val connectivityObserver = ConnectivityObserver(applicationContext)
@@ -491,23 +492,16 @@ fun IlmoraRootScreen(
       }
   }
 
-  suspend fun runAutoUpdateCheck(forceFromNotification: Boolean) {
+  suspend fun runManualOrNotificationUpdateCheck() {
     if (!connectivityObserver.isCurrentlyOnline()) return
-    if (!forceFromNotification && !IlmoraConfigStore.shouldRunAutoUpdateCheck(context)) return
     if (updateUiState.checking || updateUiState.downloading) return
     updateUiState = updateUiState.copy(checking = true)
     try {
       UpdateManager.checkForUpdates(context).onSuccess { manifest ->
         lastCheckedManifest = manifest
-        val suppressed = IlmoraConfigStore.isReminderSuppressed(context, manifest.versionCode)
-        val shouldPrompt =
-          manifest.updateAvailable &&
-            (forceFromNotification || manifest.mandatory || manifest.importance != UpdateImportance.OPTIONAL || !suppressed)
-        if (shouldPrompt) {
+        if (manifest.updateAvailable) {
           IlmoraConfigStore.markVersionNotified(context, manifest.versionCode)
           openUpdateDialogFromManifest(manifest)
-        }
-        if (manifest.updateAvailable && (forceFromNotification || !suppressed)) {
           dispatchJsCallback(webViewRef, "__ilmoraOnUpdateCheckResult", manifestToUpdateJson(manifest))
         }
       }
@@ -516,34 +510,32 @@ fun IlmoraRootScreen(
     }
   }
 
-  // Automatic update check when connectivity transitions back online
+  // Clear offline banner when connectivity returns (no automatic update polling)
   LaunchedEffect(isOnline) {
     if (isOnline) {
       offlineBannerDismissed = false
-      if (!wasOnline) {
-        delay(800L)
-        runAutoUpdateCheck(forceFromNotification = false)
-      }
     }
     wasOnline = isOnline
   }
 
-  // Automatic update check on launch (skips when offline, respects auto-update toggle & Remind Me Later cooldown)
-  LaunchedEffect(Unit) {
-    delay(if (initialOpenUpdateCheck) 600L else 1500L)
-    runAutoUpdateCheck(forceFromNotification = initialOpenUpdateCheck)
+  // Triggered only when user explicitly taps an update notification
+  LaunchedEffect(initialOpenUpdateCheck) {
+    if (initialOpenUpdateCheck) {
+      delay(600L)
+      runManualOrNotificationUpdateCheck()
+    }
   }
 
   // Triggered when user taps an ILMORA update notification while app is already open
   LaunchedEffect(externalUpdateCheckNonce) {
     if (externalUpdateCheckNonce > 0) {
-      runAutoUpdateCheck(forceFromNotification = true)
+      runManualOrNotificationUpdateCheck()
     }
   }
 
   LaunchedEffect(pageLoaded, lastCheckedManifest) {
     val manifest = lastCheckedManifest ?: return@LaunchedEffect
-    if (pageLoaded && manifest.updateAvailable && !IlmoraConfigStore.isReminderSuppressed(context, manifest.versionCode)) {
+    if (pageLoaded && manifest.updateAvailable) {
       dispatchJsCallback(webViewRef, "__ilmoraOnUpdateCheckResult", manifestToUpdateJson(manifest))
     }
   }
@@ -1021,21 +1013,6 @@ fun IlmoraRootScreen(
                                 .apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
                             runCatching { ctx.startActivity(geoIntent) }
                           }
-                      }
-                    },
-                    onRequestRecoveryOtp = { identifier ->
-                      scope.launch {
-                        val cfg = IlmoraConfigStore.loadConfig(ctx)
-                        val res = OtpGatewayClient.requestRecoveryOtp(cfg.otpWebhookUrl, identifier)
-                        dispatchJsCallback(webViewRef, "__ilmoraOnOtpResult", res)
-                      }
-                    },
-                    onVerifyRecoveryOtp = { identifier, otpCode ->
-                      scope.launch {
-                        val cfg = IlmoraConfigStore.loadConfig(ctx)
-                        val res =
-                          OtpGatewayClient.verifyRecoveryOtp(cfg.otpWebhookUrl, identifier, otpCode)
-                        dispatchJsCallback(webViewRef, "__ilmoraOnOtpResult", res)
                       }
                     },
                     onCheckForAppUpdate = {
@@ -1780,8 +1757,6 @@ class IlmoraAndroidBridge(
   private val onStartRiderTracking: (riderUsername: String, riderName: String) -> Unit,
   private val onStopRiderTracking: (riderUsername: String) -> Unit,
   private val onOpenExternalNavigation: (destLat: Double, destLng: Double, waypointsCsv: String) -> Unit,
-  private val onRequestRecoveryOtp: (identifier: String) -> Unit,
-  private val onVerifyRecoveryOtp: (identifier: String, otpCode: String) -> Unit,
   private val onCheckForAppUpdate: () -> Unit,
   private val onOpenUpdateInstallerDialog: () -> Unit,
   private val onStartAppUpdateDownload: () -> Unit,
@@ -1876,23 +1851,16 @@ class IlmoraAndroidBridge(
   fun getNativeConfig(): String = IlmoraConfigStore.toJsonString(context)
 
   @JavascriptInterface
+  fun getDeviceOptimizationProfile(): String = DeviceOptimizationHelper.toJsonString(context)
+
+  @JavascriptInterface
   fun saveNativeConfig(jsonStr: String): Boolean {
     return runCatching {
         IlmoraConfigStore.updateFromJson(context, jsonStr)
-        UpdateScheduler.schedulePeriodicCheck(context)
+        UpdateScheduler.cancelPeriodicCheck(context)
         true
       }
       .getOrDefault(false)
-  }
-
-  @JavascriptInterface
-  fun requestRecoveryOtp(identifier: String) {
-    onRequestRecoveryOtp(identifier)
-  }
-
-  @JavascriptInterface
-  fun verifyRecoveryOtp(identifier: String, otpCode: String) {
-    onVerifyRecoveryOtp(identifier, otpCode)
   }
 
   @JavascriptInterface
@@ -1927,7 +1895,7 @@ class IlmoraAndroidBridge(
   fun setAutoUpdateEnabled(enabled: Boolean): Boolean {
     return runCatching {
         IlmoraConfigStore.setAutoUpdateEnabled(context, enabled)
-        UpdateScheduler.schedulePeriodicCheck(context)
+        UpdateScheduler.cancelPeriodicCheck(context)
         true
       }
       .getOrDefault(false)

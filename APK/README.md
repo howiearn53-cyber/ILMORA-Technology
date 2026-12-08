@@ -2,7 +2,7 @@
 
 Official repository: `https://github.com/howiearn53-cyber/ILMORA-Technology`
 Android Application ID (`packageName`): `com.aistudio.ilmora.kxmpzq`
-Current Android APK Release: `versionName = "1.6.0"`, `versionCode = 7` (Companion Web App: `1.6.0`)
+Current Android APK Release: `versionName = "1.7.0"`, `versionCode = 8` (Companion Web App: `1.7.0`)
 
 ## Folder Structure
 
@@ -14,7 +14,7 @@ Current Android APK Release: `versionName = "1.6.0"`, `versionCode = 7` (Compani
 ## How Production Releases Work
 
 1. **Automated Build & Verification (`.github/workflows/ilmora-release.yml`)**
-   - Triggers manually via **Actions -> ILMORA Production APK Release -> Run workflow** or automatically on pushing a `v*` Git tag (`v1.4.0`, `v1.5.0`, etc.).
+   - Triggers manually via **Actions -> ILMORA Production APK Release -> Run workflow** or automatically on pushing a `v*` Git tag (`v1.6.0`, `v1.7.0`, etc.).
    - Validates `applicationId == com.aistudio.ilmora.kxmpzq`, valid semver `versionName`, and strictly increasing `versionCode` (blocks duplicate/lower builds).
    - Executes unit & Robolectric verification (`gradle :app:testDebugUnitTest`).
    - Decodes the signing keystore into temporary runner storage, signs the APK with APK Signature Scheme v1/v2/v3, runs `apksigner verify` and `aapt2 dump badging`, and computes exact `sha256`, `apkSizeBytes`, and `signingSha256`.
@@ -35,9 +35,8 @@ Current Android APK Release: `versionName = "1.6.0"`, `versionCode = 7` (Compani
      - `ILMORA_KEY_PASSWORD`: Private key password for that alias.
    - **Never commit** `.keystore`, `.jks`, `.env`, passwords, or GitHub PATs into the repository.
 
-4. **Customer Automatic & Manual Updates**
-   - **Automatic Background Check**: Android `WorkManager` (`UpdateCheckWorker`) checks every 12 hours when connected (`NetworkType.CONNECTED`) and battery is not low, plus on app launch and connectivity recovery.
-   - **Notifications**: Posts a single deduplicated Android notification per version when `POST_NOTIFICATIONS` is permitted.
-   - **Manual Check**: Available in **Customer Menu (`⋮`) -> App Update** (and for staff diagnostics inside **Admin -> Technology Center -> App Update Management**).
+4. **Customer Manual & Optional Scheduled Updates**
+   - **Manual Check (Default)**: Available anytime in **Customer Menu (`⋮`) -> App Update** (and for staff diagnostics inside **Admin -> Technology Center -> App Update Management**). Automatic background update polling defaults to disabled (`autoUpdateEnabled = false`).
+   - **Optional Automatic Background Check**: When explicitly enabled by Admin/config, Android `WorkManager` (`UpdateCheckWorker`) checks every 12 hours when connected (`NetworkType.CONNECTED`) and battery is not low, posting a single deduplicated Android notification per version when `POST_NOTIFICATIONS` is permitted.
    - **Security Enforcement**: Fails closed unless the APK URL is HTTPS, `sha256` matches, `packageName == com.aistudio.ilmora.kxmpzq`, `versionCode` is strictly higher than the installed build, and the signing certificate matches the installed ILMORA signature.
    - **Admin Rollback**: From **Admin -> Technology Center -> App Update Management**, Admin can click **Pin Metadata** to update `APK/version.json` with `"rollback": true` targeting a prior release so users on older versions stop updating to a recalled release.
